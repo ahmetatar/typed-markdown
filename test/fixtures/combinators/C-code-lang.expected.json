@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "blocks",
+  "errors": [
+    {
+      "code": "code-lang",
+      "path": "Code",
+      "start": {
+        "line": 5,
+        "column": 1
+      },
+      "end": {
+        "line": 5,
+        "column": 6
+      },
+      "fix": {
+        "replacement": "```sh"
+      }
+    }
+  ]
+}

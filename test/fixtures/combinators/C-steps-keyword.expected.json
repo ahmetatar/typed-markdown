@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "entries",
+  "errors": [
+    {
+      "code": "step-keyword",
+      "path": "Entries[E-01].body",
+      "start": {
+        "line": 9,
+        "column": 1
+      },
+      "end": {
+        "line": 9,
+        "column": 10
+      },
+      "fix": {
+        "replacement": "**Given**"
+      }
+    }
+  ]
+}

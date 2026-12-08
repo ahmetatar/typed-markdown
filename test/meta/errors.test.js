@@ -25,8 +25,7 @@ test('errors: every code a fixture expects is documented', () => {
   for (const code of used) assert.ok(documented.has(code), code)
 })
 
-// The reader decides which codes it raises; until it exists, src/ only has source.js's issue codes, which the reader
-// will turn into errors (or not) in phase 3.
+// Codes are raised as ctx.error('<code>', …); source.js names its issue code in a type (code: '…').
 const readerExists = existsSync(join(ROOT, 'src', 'read.js'))
 test('errors: every code raised in src/ is documented', readerExists ? {} : { todo: 'reader arrives in phase 3' }, () => {
   const files = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' }).filter(
@@ -34,7 +33,7 @@ test('errors: every code raised in src/ is documented', readerExists ? {} : { to
   )
   let found = 0
   for (const f of files) {
-    for (const m of readFileSync(join(ROOT, 'src', f), 'utf8').matchAll(/\bcode: '([a-z0-9-]+)'/g)) {
+    for (const m of readFileSync(join(ROOT, 'src', f), 'utf8').matchAll(/(?:\bcode: |\.error\()'([a-z0-9-]+)'/g)) {
       found++
       assert.ok(documented.has(m[1]), `${m[1]} (src/${f})`)
     }

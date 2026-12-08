@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "spacing",
+      "path": "Details.Owner",
+      "start": {
+        "line": 5,
+        "column": 13
+      },
+      "end": {
+        "line": 5,
+        "column": 13
+      },
+      "fix": {
+        "replacement": " "
+      }
+    }
+  ]
+}

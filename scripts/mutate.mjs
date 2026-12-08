@@ -49,7 +49,8 @@ function run(test, name) {
     timeout: 60_000, // a mutant that makes a loop endless counts as caught
     killSignal: 'SIGKILL',
   })
-  const ran = Number(/^ℹ tests (\d+)$/m.exec(r.stdout)?.[1] ?? 0)
+  // A pattern that matches no test still runs the file as one test, so count the tests whose name holds `name`.
+  const ran = r.stdout.split('\n').filter((l) => /^\s*[✔✖]/.test(l) && l.includes(name)).length
   return { failed: r.status !== 0, ran, timedOut: r.signal === 'SIGKILL' }
 }
 

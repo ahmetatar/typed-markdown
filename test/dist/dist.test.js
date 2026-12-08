@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { sourceSuite } from '../cases/source.cases.js'
 import { parseSuite } from '../cases/parse.cases.js'
 import { fixtureSuite } from '../cases/fixtures.cases.js'
+import { readSuite } from '../cases/read.cases.js'
 
 const root = join(import.meta.dirname, '..', '..')
 const dir = mkdtempSync(join(tmpdir(), 'tmd-dist-'))
@@ -39,3 +40,4 @@ test('dist: the bundle ships the third-party licenses', () => {
 sourceSuite(api, (name, fn) => test(`dist ${name}`, fn))
 parseSuite(api, (name, fn) => test(`dist ${name}`, fn))
 fixtureSuite(api, (name, opts, fn) => test(`dist ${name}`, opts, fn))
+readSuite(api, (name, fn) => test(`dist ${name}`, fn))

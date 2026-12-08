@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "checks",
+  "errors": [
+    {
+      "code": "check-failed",
+      "path": "Entries[E-01]",
+      "start": {
+        "line": 5,
+        "column": 1
+      },
+      "end": {
+        "line": 5,
+        "column": 23
+      }
+    }
+  ]
+}

@@ -55,7 +55,8 @@ agent/
   claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd check --file)
 examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs
 test/
-  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (samples); schemas/
+  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (samples);
+                   combinators/ (C-<combinator>, rules no matrix row covers); schemas/
   laws/            property tests (7.3) and the totality fuzz
   meta/            traceability and error-catalogue tests
   cli/             tmd end to end
@@ -84,7 +85,7 @@ If the spike fails, stop and discuss alternatives (markdown-it tokens, or a diff
 ## 4. Public API (draft)
 
 ```js
-read(source, schema, opts?)      // → { value, errors }   source: string | { path }
+read(source, schema, opts?)      // → { value, errors }   source: string | Uint8Array | { path } ({ path } from phase 5)
 check(source, schema, opts?)     // → errors
 format(source, schema)           // → string, canonical form; throws if the document has errors
 get(source, schema, path)        // → value at path, e.g. 'Acceptance criteria[AC-02].Tests'
@@ -143,7 +144,7 @@ operations from one definition: `read`, `print`, `describe` (for the card) and `
 ## 6. Edge-case matrix (proposed decisions)
 
 Phase 2 turns every row into fixtures for both sides (7.2). Confirmed by the user on 2026-12-08, with the changes
-to M-20, M-21, M-26 and M-28 and the new row M-34 recorded in the phase 2 record. "fix" means the error carries a computed fix.
+to M-20, M-21, M-26 and M-28 and the new row M-34 recorded in the phase 2 record. M-35 was added and confirmed in phase 3 (2026-12-08). "fix" means the error carries a computed fix.
 
 | ID | Case | Decision |
 |---|---|---|
@@ -181,6 +182,7 @@ to M-20, M-21, M-26 and M-28 and the new row M-34 recorded in the phase 2 record
 | M-32 | Gaps or unsorted ids in a `repeat` | accept |
 | M-33 | Content in a free region (`prose()`) | accept anything |
 | M-34 | Unclosed fence or HTML comment in a structured region (it swallows the rest of the file) | error |
+| M-35 | U+FFFD in the text (invalid UTF-8 bytes, or a replacement character already there; a string input cannot tell them apart) | error anywhere in the file, `prose()` included; no fix; a run of consecutive U+FFFD is one error; `set` and `format` refuse such a file |
 
 ## 7. Tests and definition of done
 
@@ -413,6 +415,85 @@ Definition of done (7.5) for phase 2:
   - All fixtures, fix-verification, regression and real-document tests pass.
   - Laws L4, L7, L8 and the totality fuzz pass for `read`.
   - Error catalogue meta-test passes.
+
+#### Phase 3 record (2026-12-08)
+
+**M-35 confirmed** by the user: U+FFFD is an error anywhere in the file, `prose()` included; no fix; a run of
+consecutive U+FFFD is one error; `set` and `format` will refuse such a file (phase 4). Fixtures: 3 in
+`test/fixtures/source/`, one with real invalid bytes.
+
+**Code layout.** `src/read.js` holds the shared machinery: the context (errors, regions with their paths, U+FFFD
+runs, suspicious characters), the `Ledger` (the consumption ledger: a region reader takes every node it reads or
+reports, and `close` reports the rest as `unexpected-node`), comment and fence classification, and `read`/`check`.
+`src/diagnostics.js` holds edit distance, suggestions and the error order. The combinators live in `src/schema/`
+(`core.js`, `values.js` for inline content, `blocks.js` for block regions, `structure.js` for doc, sections,
+heading, section, repeat). Each carries its reader: `readSpan` for inline content, `readRegion` for blocks;
+`print`, `describe` and `locate` come with phase 4.
+
+**New error codes** (documented in `docs/errors.md`): `spacing`, `missing-token`, `pattern-mismatch`,
+`invalid-choice`, `item-count`, `step-keyword`, `task-format`, `table-header`, `code-lang`, `check-failed`.
+`missing-section` also covers a missing `# Title` (path `title`) and a missing required intro (path `intro`);
+`empty-value` also covers a required section, body, step, list item or table cell with nothing in it.
+
+**Combinator fixtures.** Codes that no matrix row covers are tested by fixtures in `test/fixtures/combinators/`,
+named `C-<combinator>-<case>` (15 fixtures, new fixture schema `checks.js`). The traceability meta-test accepts an
+id there when it names a combinator of the closed set (rule 4 of 7.1: a test may trace to a combinator).
+
+Decisions taken (each has a fixture or a test in `test/cases/read.cases.js`):
+
+1. **Names with suspicious characters** are matched as their fix would leave them (a space-like character becomes a
+   space, an invisible one is removed, then trimmed); only `suspicious-char` is raised, and the value is left out.
+2. **A near-miss with a fix stands in** (`label-format`, `unknown-field`, `unknown-section`): the content is read
+   under the suggested name. Without a fix, the content is not checked: an unknown section's content and an unknown
+   field's value raise nothing more.
+3. **A section whose heading has an error** (`heading-token`, `duplicate-section`, `section-order`,
+   `duplicate-id`) is skipped, but counts for `item-count`.
+4. **Nothing is reported missing** (`missing-field`, `missing-section`, `item-count`, `empty-value`) in a region
+   that an unclosed fence or comment swallowed, nor in any region around it. A field label or section heading
+   holding U+FFFD suppresses the missing errors of its fields list or of the document's sections in the same way.
+5. **Exactly one space** (phase 2, rule 3) is enforced with `spacing` after a label, a step keyword and a heading
+   or inline token.
+6. **A heading at the wrong depth** is recognised in two cases only: a `##` heading that the current section's
+   repeat claims (its id token has a pattern, and the heading's first code span matches it; M-07), and a deeper
+   heading whose title is a section name, outside `prose()`.
+7. **`section({ check })`** gets the section's value and returns a message or a list of messages; it runs only when
+   the section had no other error. Each message is a `check-failed` error on the heading.
+8. **`read` input** is a string or a `Uint8Array`. `{ path }` (section 4) comes with the project layer in phase 5:
+   `src/` must not import `node:fs`, because the bundle imports nothing.
+9. **Line endings** in token and code values are `"\n"`, as in `md` and `plain` (found by the L7 law). `text()`'s
+   `md` drops the indentation of continuation lines, which CommonMark does not count as content.
+10. **A prose intro before a block body** (`doc({ intro: prose(), body: list(…) })`) takes the paragraphs before
+    the first other block.
+11. **L4 as a check.** Inserting a block (after a non-heading block that ends its region) or inline content (after a
+    token value that ends its line) must give an error that overlaps the inserted text, or leave the document
+    reading cleanly with a changed value (G2: a node "maps to a schema field or yields an error"; a bullet added to
+    a list of texts is a new item). A node that lands in a free region does not count. Until the generator of 7.3
+    exists (phase 4), the laws run on the fixtures and on mutated fixtures.
+12. **Tooling.** `scripts/mutate.mjs`'s baseline counted a file in which no test matched as one test, so a mutant
+    with a wrong test name could not fail. It now counts the tests whose name holds the mutant's `name`; three new
+    mutants had a wrong fixture area in their name and were corrected. `rng` moved to `test/laws/rng.js` so the
+    laws can share it.
+
+Open: `token({ unique })` is accepted but not checked yet (unique within a document or across documents: to decide
+with `ref()` in phase 5). `path({ exists })` and `ref()` are checked by the project layer (phase 5).
+
+Definition of done (7.5) for phase 3:
+
+1. `npm test`: 670 tests pass, 0 todo, including `test/dist/` against the bundle.
+2. `npx tsc --noEmit` passes.
+3. `node scripts/mutate.mjs`: 146 mutants (97 new for `diagnostics.js`, `read.js` and `schema/`), 0 survived.
+4. Coverage of `src/`: lines 99.96%, branches 99.68%, functions 100%. Not covered, each unreachable with the
+   parser's output: `describeNode`'s `default` in `read.js` (every block type a region can hold has its own case);
+   `afterSpace`'s branch for content that is only spaces (CommonMark strips trailing spaces from paragraphs,
+   headings and cells); `join`'s branch for the root path (no field or body region sits at the root).
+5. Traceability and error-catalogue meta-tests pass; the catalogue test now finds codes raised as
+   `ctx.error('<code>', …)`.
+6. No test was weakened or deleted. Changed: the catalogue scan (finds more), the traceability test (accepts
+   `C-` fixtures), the totality fuzz (also runs `read` against every fixture schema and mutates fixtures too).
+7. Not tested: error message wording (only spot checks of `expected`, `found` and one message); `unique`, `exists`
+   and `ref()` (not implemented). Invented: the 3 M-35 fixtures, the 15 combinator fixtures and every case in
+   `test/cases/read.cases.js`.
+8. Decisions above.
 
 ### Phase 4: writer side
 

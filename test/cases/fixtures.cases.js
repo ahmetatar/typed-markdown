@@ -1,9 +1,7 @@
-// Fixture suite (IMPLEMENTATION.md 7.2): matrix rows, regressions and real documents, shared by test/unit (against
-// src/) and test/dist (against the bundle). Each fixture is test/fixtures/<area>/<ID>-<name>.md with an
-// .expected.json written by hand from the rules; real documents name their file in samples/ instead.
-//
-// Until the reader exists (phase 3) every read test is marked todo and fails on its first assertion ("no reader"),
-// so a broken fixture shows up as a different failure. test/meta/fixtures.test.js checks the fixture files alone.
+// Fixture suite (IMPLEMENTATION.md 7.2): matrix rows, regressions, combinator rules and real documents, shared by
+// test/unit (against src/) and test/dist (against the bundle). Each fixture is test/fixtures/<area>/<ID>-<name>.md
+// with an .expected.json written by hand from the rules; real documents name their file in samples/ instead.
+// test/meta/fixtures.test.js checks the fixture files alone.
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -36,7 +34,7 @@ export const MODIFIERS = ['optional', 'none']
  * @property {ExpectedError[]} [errors]
  *
  * @typedef {object} Fixture
- * @property {string} id        M-xx, R-xx or D-<name>
+ * @property {string} id        M-xx, R-xx, D-<name> or C-<combinator>
  * @property {string} name      file name without extension, e.g. M-11-colon-outside
  * @property {string} area
  * @property {string} mdPath
@@ -53,7 +51,7 @@ export function loadFixtures() {
     for (const f of readdirSync(join(FIXTURES, area)).sort()) {
       if (!f.endsWith('.expected.json')) continue
       const name = basename(f, '.expected.json')
-      const m = /^(M-\d{2}|R-\d{2}|D-[a-z]+)\b/.exec(name)
+      const m = /^(M-\d{2}|R-\d{2}|D-[a-z]+|C-[a-zA-Z]+)\b/.exec(name)
       const expectedPath = join(FIXTURES, area, f)
       const expected = /** @type {Expected} */ (JSON.parse(readFileSync(expectedPath, 'utf8')))
       const mdPath = expected.file ? join(ROOT, expected.file) : join(FIXTURES, area, `${name}.md`)

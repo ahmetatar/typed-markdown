@@ -31,6 +31,17 @@ zero-width character, a bidi control. It looks right on GitHub but does not matc
 
 Fix: a space-like character becomes a space; an invisible one is removed.
 
+### `invalid-utf8`
+
+The text holds U+FFFD, the replacement character: the file's bytes were not valid UTF-8, or the character was already
+in the text. Raised anywhere in the file, free regions included. A run of consecutive U+FFFD is one error. No fix: the
+original bytes are lost. `set` and `format` refuse such a file, because writing it would make the loss permanent.
+(M-35)
+
+```md
+- **Owner:** `a�a`
+```
+
 ## Headings and sections
 
 ### `setext-heading`
@@ -76,7 +87,8 @@ Fix, when a section name is at most two edits away: that name (`## Details`).
 
 ### `missing-section`
 
-A required section is absent. (M-10)
+A required section is absent, or the document has no `# Title` heading (path `title`) or no required intro (path
+`intro`). (M-10)
 
 ```md
 # Sample
@@ -106,7 +118,8 @@ A section appears after one that the schema puts later. The range is the heading
 
 ### `duplicate-id`
 
-Two entries of a repeated section have the same id. The range is the second id. (M-31)
+Two entries of a repeated section, or two tasks of a task list, have the same id. The range is the second id.
+(M-31)
 
 ```md
 ### `E-01` First entry
@@ -157,7 +170,8 @@ A required field is absent. (M-17)
 
 ### `empty-value`
 
-A field has a label and no value. (M-17)
+A field has a label and no value; also a required section, body, step, list item or table cell with nothing in it.
+(M-17)
 
 ```md
 - **Owner:**
@@ -170,6 +184,17 @@ A field holds `—` (explicitly empty) but the schema does not allow it to be em
 ```md
 - **Owner:** —
 ```
+
+### `spacing`
+
+A label, keyword or token is not followed by exactly one space. The range is the spaces that are there (empty when
+there are none).
+
+```md
+- **Owner:**`ana`
+```
+
+Fix: one space.
 
 ## Tokens
 
@@ -189,6 +214,34 @@ A code span holds nothing but spaces. (M-19)
 ```md
 - **Owner:** ` `
 ```
+
+### `missing-token`
+
+A value that must be in backticks is plain text.
+
+```md
+- **Owner:** ana
+```
+
+Fix, when the value is one word: the word in backticks (`` `ana` ``).
+
+### `pattern-mismatch`
+
+A token, or a text with a pattern, does not match the pattern as a whole.
+
+```md
+### `E-1` First entry
+```
+
+### `invalid-choice`
+
+A token is not one of the values the schema allows.
+
+```md
+- **Kind:** `alpah`
+```
+
+Fix, when an allowed value is at most two edits away: that value (`` `alpha` ``).
 
 ### `token-separator`
 
@@ -242,6 +295,33 @@ fix inserts a blank line before it. (M-27)
 **When** it runs
 ```
 
+### `step-keyword`
+
+A paragraph in a steps region does not start with one of the schema's bold keywords.
+
+```md
+**Giben** a start
+```
+
+Fix, when a keyword is at most two edits away: that keyword (`**Given**`).
+
+### `task-format`
+
+An item of a task list is not a task (`- [ ]` or `- [x]`).
+
+```md
+- `T-01` Serve GET /orders/:id
+```
+
+### `table-header`
+
+A table's header does not name the schema's columns, in order.
+
+```md
+| Name | Val |
+| --- | --- |
+```
+
 ### `table-cells`
 
 A table row has a different number of cells than the header. (M-30)
@@ -250,6 +330,38 @@ A table row has a different number of cells than the header. (M-30)
 | Name | Value |
 | --- | --- |
 | `b` |
+```
+
+### `code-lang`
+
+A fenced code block has another language than the schema's.
+
+````md
+```js
+npm test
+```
+````
+
+Fix: the schema's language on the opening fence (```` ```sh ````).
+
+### `item-count`
+
+A repeated section, list, task list or token list has fewer or more items than the schema allows. The range is
+empty at the end of the region when items are missing, and the first item too many otherwise.
+
+```md
+## Features
+```
+
+### `check-failed`
+
+A section's own check (`section({ check })`) found that its parts disagree. The range is the section's heading; the
+message is the check's.
+
+```md
+### `E-01` First entry
+
+- **Status:** `closed`
 ```
 
 ### `unexpected-node`

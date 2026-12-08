@@ -13,3 +13,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   map, non-overlapping node ranges.
 - Single-file bundle `dist/typed-markdown.mjs` with no runtime dependencies.
 - Error catalogue `docs/errors.md` and the fixtures for every edge-case matrix row, regression and sample document.
+- `read` and `check`: a document read against a schema into `{ value, errors }`, every error with a stable code,
+  range, schema path and, where one can be computed, a fix.
+- The combinators `doc`, `sections`, `section`, `heading`, `repeat`, `fields`, `inline`, `token`, `tokens`,
+  `oneOf`, `command`, `path`, `paths`, `ref`, `text`, `prose`, `list`, `checklist`, `steps`, `table`, `code`, with
+  `.optional()` and `.none()`.

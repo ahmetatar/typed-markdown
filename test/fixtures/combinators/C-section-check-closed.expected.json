@@ -1,0 +1,24 @@
+{
+  "side": "canonical",
+  "schema": "checks",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Entries": [
+      {
+        "id": "E-01",
+        "title": {
+          "md": "First entry",
+          "plain": "First entry"
+        },
+        "Status": "closed",
+        "Closed": {
+          "md": "2026-12-01",
+          "plain": "2026-12-01"
+        }
+      }
+    ]
+  }
+}

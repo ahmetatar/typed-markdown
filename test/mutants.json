@@ -393,6 +393,782 @@
       "replace": "\"file\": \"samples/features/orders/progress.md\"",
       "test": "test/meta/trace.test.js",
       "name": "every document in samples/ has a real-document fixture"
+    },
+    {
+      "id": "diag-distance-substitution",
+      "file": "src/diagnostics.js",
+      "find": "(a[i - 1] === b[j - 1] ? 0 : 1)",
+      "replace": "(a[i - 1] === b[j - 1] ? 1 : 0)",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-13-case (fields)"
+    },
+    {
+      "id": "diag-distance-insert-cost",
+      "file": "src/diagnostics.js",
+      "find": "cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,",
+      "replace": "cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 3,",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-13-number (fields)"
+    },
+    {
+      "id": "diag-near-boundary",
+      "file": "src/diagnostics.js",
+      "find": "export const NEAR = 2",
+      "replace": "export const NEAR = 1",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-14-unknown-near (fields)"
+    },
+    {
+      "id": "diag-suggest-threshold",
+      "file": "src/diagnostics.js",
+      "find": "let bestDistance = NEAR + 1",
+      "replace": "let bestDistance = NEAR",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-14-unknown-near (fields)"
+    },
+    {
+      "id": "diag-suggest-none",
+      "file": "src/diagnostics.js",
+      "find": "  return best\n}",
+      "replace": "  return undefined\n}",
+      "test": "test/unit/fixtures.test.js",
+      "name": "R-04-misspelt-depends (regressions)"
+    },
+    {
+      "id": "diag-sort-offset",
+      "file": "src/diagnostics.js",
+      "find": "      a.range.start.offset - b.range.start.offset ||\n",
+      "replace": "",
+      "test": "test/laws/total.test.js",
+      "name": "(seed 1)"
+    },
+    {
+      "id": "read-sort-dropped",
+      "file": "src/read.js",
+      "find": "result: { value, errors: sortErrors(ctx.errors) }",
+      "replace": "result: { value, errors: ctx.errors }",
+      "test": "test/laws/total.test.js",
+      "name": "(seed 1)"
+    },
+    {
+      "id": "read-fix-dropped",
+      "file": "src/read.js",
+      "find": "    if (extra.fix) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-11-colon-outside (fields)"
+    },
+    {
+      "id": "read-fix-own-range",
+      "file": "src/read.js",
+      "find": "range: { start: this.point(f.start ?? start), end: this.point(f.end ?? end) }",
+      "replace": "range: { start: this.point(start), end: this.point(end) }",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-27-steps-one-paragraph (blocks)"
+    },
+    {
+      "id": "read-corrupt-false",
+      "file": "src/read.js",
+      "find": "return this.corruptRuns.some(([s, e]) => s < end && e > start)",
+      "replace": "return false",
+      "test": "test/unit/read.test.js",
+      "name": "M-35 a label holding U+FFFD"
+    },
+    {
+      "id": "read-runs-not-merged",
+      "file": "src/read.js",
+      "find": "if (last && last[1] === o) last[1] = o + 1",
+      "replace": "if (false) last[1] = o + 1",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-35-invalid-bytes-in-prose (source)"
+    },
+    {
+      "id": "read-swallow-no-ancestors",
+      "file": "src/read.js",
+      "find": "for (; r; r = r.parent) r.swallowed = true",
+      "replace": "r.swallowed = true",
+      "test": "test/unit/read.test.js",
+      "name": "M-34 an unclosed fence inside a section swallows"
+    },
+    {
+      "id": "read-suspicious-space-fix",
+      "file": "src/read.js",
+      "find": "fix: { replacement: space ? ' ' : '' },",
+      "replace": "fix: { replacement: '' },",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-03-heading-nbsp (source)"
+    },
+    {
+      "id": "read-suspicious-count-zero",
+      "file": "src/read.js",
+      "find": "  return n\n}\n\n/** A name with its suspicious",
+      "replace": "  return 0\n}\n\n/** A name with its suspicious",
+      "test": "test/unit/read.test.js",
+      "name": "M-03 a value holding a suspicious character"
+    },
+    {
+      "id": "read-normalize-no-trim",
+      "file": "src/read.js",
+      "find": "  return out.trim()\n",
+      "replace": "  return out\n",
+      "test": "test/unit/read.test.js",
+      "name": "M-03 several space-like characters at the end of a heading"
+    },
+    {
+      "id": "read-plain-break-dropped",
+      "file": "src/read.js",
+      "find": "else if (n.type === 'break') out += '\\n'",
+      "replace": "else if (n.type === 'break') out += ''",
+      "test": "test/unit/read.test.js",
+      "name": "text() keeps a hard break"
+    },
+    {
+      "id": "read-inline-md-indent-kept",
+      "file": "src/read.js",
+      "find": ".replace(/\\r\\n?/g, '\\n').replace(/\\n[ \\t]+/g, '\\n')\n}",
+      "replace": ".replace(/\\r\\n?/g, '\\n')\n}",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-25-indented-continuation (lists)"
+    },
+    {
+      "id": "read-block-md-crlf-kept",
+      "file": "src/read.js",
+      "find": "  return ctx.slice(start, end).replace(/\\r\\n?/g, '\\n')\n}",
+      "replace": "  return ctx.slice(start, end)\n}",
+      "test": "test/laws/read.test.js",
+      "name": "L7 line endings: every fixture"
+    },
+    {
+      "id": "read-drop-leading-kept",
+      "file": "src/read.js",
+      "find": "value: part.value.slice(n)",
+      "replace": "value: part.value",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-11-colon-outside (fields)"
+    },
+    {
+      "id": "read-spacing-double-accepted",
+      "file": "src/read.js",
+      "find": "gap: k === 1 ? null : [s, s + k]",
+      "replace": "gap: null",
+      "test": "test/unit/read.test.js",
+      "name": "a steps paragraph with no bold keyword"
+    },
+    {
+      "id": "read-spacing-missing-accepted",
+      "file": "src/read.js",
+      "find": "if (first.type !== 'text') return { span: { parts: rest, start: at, end }, gap: [at, at] }",
+      "replace": "if (first.type !== 'text') return { span: { parts: rest, start: at, end }, gap: null }",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-fields-spacing (combinators)"
+    },
+    {
+      "id": "read-inline-comment-ignored",
+      "file": "src/read.js",
+      "find": "      found = true\n",
+      "replace": "",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-28-comment-in-value (blocks)"
+    },
+    {
+      "id": "read-comment-trailing-ignored",
+      "file": "src/read.js",
+      "find": "return src.slice(close).trim() === '' ? { kind: 'closed' }",
+      "replace": "return true ? { kind: 'closed' }",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-28-comment-trailing-text (blocks)"
+    },
+    {
+      "id": "read-comment-unclosed-ignored",
+      "file": "src/read.js",
+      "find": "if (i < 0) return { kind: 'unclosed' }",
+      "replace": "if (false) return { kind: 'unclosed' }",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-34-unclosed-comment (blocks)"
+    },
+    {
+      "id": "read-comment-short-form",
+      "file": "src/read.js",
+      "find": "if (src.startsWith('<!-->')) close = 5",
+      "replace": "if (false) close = 5",
+      "test": "test/unit/read.test.js",
+      "name": "M-28 the short comments"
+    },
+    {
+      "id": "read-fence-close-length",
+      "file": "src/read.js",
+      "find": "close[1].length >= open[1].length",
+      "replace": "close[1].length > open[1].length",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-34-closed-fence (blocks)"
+    },
+    {
+      "id": "read-sift-comments-kept",
+      "file": "src/read.js",
+      "find": "      const c = commentKind(ctx, node)\n      if (c) {",
+      "replace": "      const c = commentKind(ctx, node)\n      if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-28-comment-block (blocks)"
+    },
+    {
+      "id": "read-sift-comment-no-swallow",
+      "file": "src/read.js",
+      "find": "            expected: '-->',\n          })\n          ctx.swallow(this.region)",
+      "replace": "            expected: '-->',\n          })",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-34-unclosed-comment (blocks)"
+    },
+    {
+      "id": "read-sift-fence-no-swallow",
+      "file": "src/read.js",
+      "find": "rest of the document')\n          ctx.swallow(this.region)",
+      "replace": "rest of the document')",
+      "test": "test/unit/read.test.js",
+      "name": "M-34 an unclosed fence before the sections"
+    },
+    {
+      "id": "read-sift-indented-fix-always",
+      "file": "src/read.js",
+      "find": "...(lang !== undefined && {",
+      "replace": "...(true && {",
+      "test": "test/unit/read.test.js",
+      "name": "M-26 an indented code block among fields has no fix"
+    },
+    {
+      "id": "read-ledger-close-noop",
+      "file": "src/read.js",
+      "find": "    for (const n of nodes) if (!this.taken.has(n)) this.unexpected(n)",
+      "replace": "    for (const n of nodes) if (false) this.unexpected(n)",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-09-no-intro-declared (sections)"
+    },
+    {
+      "id": "read-path-at-root",
+      "file": "src/read.js",
+      "find": "  return best.path\n}",
+      "replace": "  return ''\n}",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-35-replacement-in-token (source)"
+    },
+    {
+      "id": "values-empty-token-untrimmed",
+      "file": "src/schema/values.js",
+      "find": "if (value.trim() === '') {",
+      "replace": "if (value === '') {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-19-blank-code (tokens)"
+    },
+    {
+      "id": "values-token-pattern-ignored",
+      "file": "src/schema/values.js",
+      "find": "if (schema.pattern && !matchesWhole(schema.pattern, value)) {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-token-pattern (combinators)"
+    },
+    {
+      "id": "values-oneof-ignored",
+      "file": "src/schema/values.js",
+      "find": "if (schema.values && !schema.values.includes(value)) {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-oneOf-far (combinators)"
+    },
+    {
+      "id": "values-oneof-no-fix",
+      "file": "src/schema/values.js",
+      "find": "      ...(near && { fix: { replacement: '`' + near + '`' } }),",
+      "replace": "",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-oneOf-near (combinators)"
+    },
+    {
+      "id": "values-missing-token-no-fix",
+      "file": "src/schema/values.js",
+      "find": "const word = span.parts.length === 1",
+      "replace": "const word = false && span.parts.length === 1",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-token-missing-code (combinators)"
+    },
+    {
+      "id": "values-token-leading-boundary",
+      "file": "src/schema/values.js",
+      "find": "if (startOf(code) > span.start) {",
+      "replace": "if (startOf(code) >= span.start) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-18-token-only (tokens)"
+    },
+    {
+      "id": "values-token-trailing-ignored",
+      "file": "src/schema/values.js",
+      "find": "if (endOf(code) < span.end) {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-18-extra-text (tokens)"
+    },
+    {
+      "id": "values-tokens-wrap-rejected",
+      "file": "src/schema/values.js",
+      "find": "if (sep !== ', ' && sep !== ',\\n') {",
+      "replace": "if (sep !== ', ') {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-20-wrapped (tokens)"
+    },
+    {
+      "id": "values-tokens-trailing-comma",
+      "file": "src/schema/values.js",
+      "find": "/^,\\s*$/.test(tail[0].value)",
+      "replace": "false",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-20-trailing-comma (tokens)"
+    },
+    {
+      "id": "values-tokens-leading-ignored",
+      "file": "src/schema/values.js",
+      "find": "  if (first > 0) {",
+      "replace": "  if (false) {",
+      "test": "test/unit/read.test.js",
+      "name": "tokens: text before the first token"
+    },
+    {
+      "id": "values-tokens-min-boundary",
+      "file": "src/schema/values.js",
+      "find": "(min !== undefined && values.length < min)",
+      "replace": "(min !== undefined && values.length <= min)",
+      "test": "test/unit/read.test.js",
+      "name": "tokens at exactly min and max"
+    },
+    {
+      "id": "values-tokens-max-boundary",
+      "file": "src/schema/values.js",
+      "find": "(max !== undefined && values.length > max)) {\n    ctx.error('item-count', path",
+      "replace": "(max !== undefined && values.length >= max)) {\n    ctx.error('item-count', path",
+      "test": "test/unit/read.test.js",
+      "name": "tokens at exactly min and max"
+    },
+    {
+      "id": "values-text-pattern-ignored",
+      "file": "src/schema/values.js",
+      "find": "if (this.pattern && !matchesWhole(this.pattern, plain)) {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-text-pattern (combinators)"
+    },
+    {
+      "id": "values-inline-last-extra",
+      "file": "src/schema/values.js",
+      "find": "if (next.span.parts.length > 0 && k === entries.length - 1) {",
+      "replace": "if (false) {",
+      "test": "test/unit/read.test.js",
+      "name": "inline() with a token as its last part"
+    },
+    {
+      "id": "values-inline-spacing-ignored",
+      "file": "src/schema/values.js",
+      "find": "    if (next.gap) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/read.test.js",
+      "name": "a heading id must be followed by exactly one space"
+    },
+    {
+      "id": "values-text-region-any-block",
+      "file": "src/schema/values.js",
+      "find": "  if (first.type !== 'paragraph') {\n    led.unexpected(first)",
+      "replace": "  if (false) {\n    led.unexpected(first)",
+      "test": "test/unit/read.test.js",
+      "name": "text() as a section is one paragraph"
+    },
+    {
+      "id": "values-code-crlf-kept",
+      "file": "src/schema/values.js",
+      "find": "const value = code.value.replace(/\\r\\n?/g, '\\n')",
+      "replace": "const value = code.value",
+      "test": "test/unit/read.test.js",
+      "name": "L7 a code span across a line break"
+    },
+    {
+      "id": "core-whole-match-prefix",
+      "file": "src/schema/core.js",
+      "find": "return m !== null && m.index === 0 && m[0].length === value.length",
+      "replace": "return m !== null",
+      "test": "test/unit/read.test.js",
+      "name": "a pattern is compared with the whole value"
+    },
+    {
+      "id": "core-optional-flag",
+      "file": "src/schema/core.js",
+      "find": "isOptional: true })",
+      "replace": "isOptional: false })",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-10-in-order (sections)"
+    },
+    {
+      "id": "blocks-prose-comments-not-empty",
+      "file": "src/schema/blocks.js",
+      "find": "if (nodes.every((n) => commentKind(ctx, n)?.kind === 'closed')) return ABSENT",
+      "replace": "if (nodes.length === 0) return ABSENT",
+      "test": "test/unit/read.test.js",
+      "name": "a required prose region holding only comments"
+    },
+    {
+      "id": "blocks-label-colon-inside",
+      "file": "src/schema/blocks.js",
+      "find": "if (inner.endsWith(':')) return { name: inner.slice(0, -1), start: startOf(c0), end: endOf(c0), rest, wellFormed: true }",
+      "replace": "if (true) return { name: inner.slice(0, -1), start: startOf(c0), end: endOf(c0), rest, wellFormed: true }",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-11-colon-outside (fields)"
+    },
+    {
+      "id": "blocks-label-colon-outside",
+      "file": "src/schema/blocks.js",
+      "find": "if (c1?.type === 'text' && c1.value.startsWith(':')) {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-11-colon-outside (fields)"
+    },
+    {
+      "id": "blocks-label-emphasis",
+      "file": "src/schema/blocks.js",
+      "find": "  if (c0.type === 'emphasis') {",
+      "replace": "  if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-11-emphasis (fields)"
+    },
+    {
+      "id": "blocks-label-plain",
+      "file": "src/schema/blocks.js",
+      "find": "if (!m || ctx.slice(s, s + m[0].length) !== m[0]) return undefined",
+      "replace": "if (true) return undefined",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-11-not-strong (fields)"
+    },
+    {
+      "id": "blocks-list-merged-never",
+      "file": "src/schema/blocks.js",
+      "find": "      if (sawField) {",
+      "replace": "      if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-21-merged (lists)"
+    },
+    {
+      "id": "blocks-near-no-stand-in",
+      "file": "src/schema/blocks.js",
+      "find": "      key = near\n",
+      "replace": "",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-13-case (fields)"
+    },
+    {
+      "id": "blocks-duplicate-field-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "    if (seen.has(key)) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-15-duplicate (fields)"
+    },
+    {
+      "id": "blocks-empty-value-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "    if (span.parts.length === 0) {\n      ctx.error('empty-value', path",
+      "replace": "    if (false) {\n      ctx.error('empty-value', path",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-17-empty (fields)"
+    },
+    {
+      "id": "blocks-none-always",
+      "file": "src/schema/blocks.js",
+      "find": "if (sub.allowsNone) value[key] = null",
+      "replace": "if (true) value[key] = null",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-17-none-not-allowed (fields)"
+    },
+    {
+      "id": "blocks-none-never",
+      "file": "src/schema/blocks.js",
+      "find": "if (only?.type === 'text' && only.value === '—') {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-17-none-allowed (fields)"
+    },
+    {
+      "id": "blocks-fields-ordered-accepted",
+      "file": "src/schema/blocks.js",
+      "find": "    if (list.ordered) {\n      ctx.error('ordered-list', region.path, startOf(list), endOf(list), 'fields",
+      "replace": "    if (false) {\n      ctx.error('ordered-list', region.path, startOf(list), endOf(list), 'fields",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-23-ordered (lists)"
+    },
+    {
+      "id": "blocks-missing-optional",
+      "file": "src/schema/blocks.js",
+      "find": "if (seen.has(label) || sub.isOptional) continue",
+      "replace": "if (seen.has(label)) continue",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-17-missing-required (fields)"
+    },
+    {
+      "id": "blocks-missing-swallowed",
+      "file": "src/schema/blocks.js",
+      "find": "  if (!region.swallowed) {\n    for (const [label, sub] of Object.entries(this.fields)) {",
+      "replace": "  if (true) {\n    for (const [label, sub] of Object.entries(this.fields)) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-34-unclosed-comment (blocks)"
+    },
+    {
+      "id": "blocks-list-count-dropped",
+      "file": "src/schema/blocks.js",
+      "find": "  checkCount(ctx, region, list.children.length, this, 'item', [startOf(list), endOf(list)])\n",
+      "replace": "",
+      "test": "test/unit/read.test.js",
+      "name": "a list region with too many items"
+    },
+    {
+      "id": "blocks-task-format-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "if (typeof it.checked !== 'boolean' || para?.type !== 'paragraph') {",
+      "replace": "if (para?.type !== 'paragraph') {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-checklist-not-task (combinators)"
+    },
+    {
+      "id": "blocks-task-ids-not-unique",
+      "file": "src/schema/blocks.js",
+      "find": "    if (ids.has(id)) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/read.test.js",
+      "name": "checklist ids are unique"
+    },
+    {
+      "id": "blocks-task-fields-optional",
+      "file": "src/schema/blocks.js",
+      "find": "if (this.fields && (nested || !this.fields.isOptional)) {",
+      "replace": "if (this.fields && nested) {",
+      "test": "test/unit/read.test.js",
+      "name": "checklist ids are unique"
+    },
+    {
+      "id": "blocks-steps-merged-one-eol",
+      "file": "src/schema/blocks.js",
+      "find": "fix: { replacement: ctx.eol + ctx.eol, start: at, end: startOf(cur) },",
+      "replace": "fix: { replacement: ctx.eol, start: at, end: startOf(cur) },",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-27-steps-one-paragraph (blocks)"
+    },
+    {
+      "id": "blocks-steps-keyword-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "if (kw === undefined || !keywords.includes(kw)) {",
+      "replace": "if (kw === undefined) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-steps-keyword (combinators)"
+    },
+    {
+      "id": "blocks-steps-keyword-no-fix",
+      "file": "src/schema/blocks.js",
+      "find": "        ...(near && { fix: { replacement: `**${near}**` } }),",
+      "replace": "",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-steps-keyword (combinators)"
+    },
+    {
+      "id": "blocks-table-header-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "if (names.length !== columns.length || names.some((n, i) => n !== columns[i])) {",
+      "replace": "if (names.length !== columns.length) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-table-header (combinators)"
+    },
+    {
+      "id": "blocks-table-cells-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "    if (row.children.length !== columns.length) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-30-short-row (blocks)"
+    },
+    {
+      "id": "blocks-table-optional-cell",
+      "file": "src/schema/blocks.js",
+      "find": "        if (!sub.isOptional) {",
+      "replace": "        if (true) {",
+      "test": "test/unit/read.test.js",
+      "name": "table cells: empty, optional, comment"
+    },
+    {
+      "id": "blocks-code-lang-ignored",
+      "file": "src/schema/blocks.js",
+      "find": "if (this.lang !== undefined && lang !== this.lang) {",
+      "replace": "if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-code-lang (combinators)"
+    },
+    {
+      "id": "structure-setext-never",
+      "file": "src/schema/structure.js",
+      "find": "const isSetext = (ctx, h) => !/^ {0,3}#/.test(ctx.slice(startOf(h), endOf(h)))",
+      "replace": "const isSetext = (ctx, h) => false",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-04-setext (headings)"
+    },
+    {
+      "id": "structure-depth-ignored",
+      "file": "src/schema/structure.js",
+      "find": "  } else if (h.depth !== depth) {",
+      "replace": "  } else if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-07-section-depth (headings)"
+    },
+    {
+      "id": "structure-claims-never",
+      "file": "src/schema/structure.js",
+      "find": "return c?.type === 'inlineCode' && matchesWhole(first.pattern, c.value)",
+      "replace": "return false",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-07-entry-depth (headings)"
+    },
+    {
+      "id": "structure-heading-token-no-fix",
+      "file": "src/schema/structure.js",
+      "find": "const fixable = m && (!idSchema.pattern || matchesWhole(idSchema.pattern, m[1]))",
+      "replace": "const fixable = false",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-08-id-as-text (headings)"
+    },
+    {
+      "id": "structure-fields-list-ignored",
+      "file": "src/schema/structure.js",
+      "find": "const hasList = this.fields && nodes[k]?.type === 'list'",
+      "replace": "const hasList = false",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-07-right-depth (headings)"
+    },
+    {
+      "id": "structure-body-optional-ignored",
+      "file": "src/schema/structure.js",
+      "find": "if (!this.body.isOptional && !region.swallowed) {",
+      "replace": "if (!region.swallowed) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-21-merged (lists)"
+    },
+    {
+      "id": "structure-check-message-dropped",
+      "file": "src/schema/structure.js",
+      "find": "if (typeof msg === 'string' && msg !== '') ctx.error('check-failed'",
+      "replace": "if (false) ctx.error('check-failed'",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-section-check (combinators)"
+    },
+    {
+      "id": "structure-repeat-ids-not-unique",
+      "file": "src/schema/structure.js",
+      "find": "    if (ids.has(head.id)) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-31-duplicate-id (repeat)"
+    },
+    {
+      "id": "structure-repeat-count-dropped",
+      "file": "src/schema/structure.js",
+      "find": "  checkCount(ctx, region, n, this, 'entry',",
+      "replace": "  void (ctx, region, n, this, 'entry',",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-repeat-min (combinators)"
+    },
+    {
+      "id": "structure-repeat-max-range",
+      "file": "src/schema/structure.js",
+      "find": "extra ? [startOf(extra), endOf(extra)] : [region.end, region.end]",
+      "replace": "[region.end, region.end]",
+      "test": "test/unit/read.test.js",
+      "name": "repeat: a heading that is not a section"
+    },
+    {
+      "id": "structure-split-claim-ignored",
+      "file": "src/schema/structure.js",
+      "find": "if (n.depth <= 2) boundary = named.has(name) || !(n.depth === 2 && sub?.claims?.(ctx, n))",
+      "replace": "if (n.depth <= 2) boundary = true",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-07-entry-depth (headings)"
+    },
+    {
+      "id": "structure-split-deeper-ignored",
+      "file": "src/schema/structure.js",
+      "find": "else boundary = named.has(name) && sub?.kind !== 'prose'",
+      "replace": "else boundary = false",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-07-section-depth (headings)"
+    },
+    {
+      "id": "structure-section-near-no-stand-in",
+      "file": "src/schema/structure.js",
+      "find": "      if (!near) continue\n      name = near\n",
+      "replace": "      continue\n",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-10-unknown-near (sections)"
+    },
+    {
+      "id": "structure-duplicate-section-ignored",
+      "file": "src/schema/structure.js",
+      "find": "    if (seen.has(name)) {\n      ctx.error('duplicate-section'",
+      "replace": "    if (false) {\n      ctx.error('duplicate-section'",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-10-duplicate (sections)"
+    },
+    {
+      "id": "structure-section-order-ignored",
+      "file": "src/schema/structure.js",
+      "find": "    if (idx < last) {",
+      "replace": "    if (false) {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-10-out-of-order (sections)"
+    },
+    {
+      "id": "structure-missing-section-optional",
+      "file": "src/schema/structure.js",
+      "find": "      if (seen.has(name) || sub.isOptional) continue",
+      "replace": "      if (seen.has(name)) continue",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-09-intro-declared (sections)"
+    },
+    {
+      "id": "structure-missing-section-swallowed",
+      "file": "src/schema/structure.js",
+      "find": "  if (!root.swallowed && !unreadable) {",
+      "replace": "  if (!unreadable) {",
+      "test": "test/unit/read.test.js",
+      "name": "M-34 an unclosed fence before the sections"
+    },
+    {
+      "id": "structure-title-any-heading",
+      "file": "src/schema/structure.js",
+      "find": "if (t?.type === 'heading' && t.depth === 1) {",
+      "replace": "if (t?.type === 'heading') {",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-doc-missing-title (combinators)"
+    },
+    {
+      "id": "structure-intro-any-block",
+      "file": "src/schema/structure.js",
+      "find": "taken = zone[k]?.type === 'paragraph' ? zone.slice(0, k + 1) : []",
+      "replace": "taken = zone[k] ? zone.slice(0, k + 1) : []",
+      "test": "test/unit/fixtures.test.js",
+      "name": "C-doc-missing-intro (combinators)"
+    },
+    {
+      "id": "structure-intro-optional-ignored",
+      "file": "src/schema/structure.js",
+      "find": "    if (!intro.isOptional) ctx.error('missing-section', 'intro'",
+      "replace": "    if (true) ctx.error('missing-section', 'intro'",
+      "test": "test/unit/fixtures.test.js",
+      "name": "M-10-in-order (sections)"
+    },
+    {
+      "id": "structure-body-missing-ignored",
+      "file": "src/schema/structure.js",
+      "find": "if (!body.isOptional && !region.swallowed) ctx.error('empty-value', 'body'",
+      "replace": "if (false) ctx.error('empty-value', 'body'",
+      "test": "test/unit/read.test.js",
+      "name": "a prose intro takes everything when the body is missing"
     }
   ]
 }
