@@ -1,4 +1,4 @@
-// Schema for samples/features/<id>/spec.md (feature-workflow style).
+// Schema for samples/features/<id>/spec.md.
 /** @param {import('../../cases/fixtures.cases.js').Combinators} c */
 export default ({ doc, sections, section, heading, repeat, fields, list, token, text, oneOf, command, paths, steps, prose }) =>
   doc({

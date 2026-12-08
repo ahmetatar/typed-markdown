@@ -27,12 +27,12 @@ Work through the phases in order. A phase is done only when the definition of do
 - ESM JavaScript, JSDoc types, `.d.ts` generated with `tsc` as a dev dependency. Node 20+.
 - **Zero runtime dependencies.** The Markdown parser is bundled in.
 - Build outputs:
-  - `dist/typed-markdown.mjs`: library and parser in one file, for vendoring (feature-workflow copies this).
+  - `dist/typed-markdown.mjs`: library and parser in one file, for vendoring.
   - `dist/cli.mjs`: the `tmd` CLI.
   - `dist/index.d.ts`.
 - The agent side ships in the same package: a generic `SKILL.md`, a Claude Code plugin (skill + check hook) and
   example schemas.
-- Consumers either import the library and pass schemas in code (a tool that owns its format, like feature-workflow)
+- Consumers either import the library and pass schemas in code (a tool that owns its format)
   or write `typed-markdown.config.js` and use the CLI (a project that owns its format).
 
 ### Repository layout
@@ -53,7 +53,7 @@ src/
 agent/
   SKILL.md         generic: card → write → check → fix
   claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd check --file)
-examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs (feature-workflow style)
+examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs
 test/
   fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (samples); schemas/
   laws/            property tests (7.3) and the totality fuzz
@@ -451,7 +451,7 @@ Definition of done (7.5) for phase 2:
 - Exit:
   - `test/eval/RESULTS.md` records models, dates, task set, N, and per model and schema: first-attempt validity,
     success within N rounds, rounds used, and the most frequent error codes. Measured numbers only.
-  - The two contested format choices (section 11) are decided from these results, and the decision is recorded.
+  - The two contested format choices (section 10) are decided from these results, and the decision is recorded.
   - Every error code that models failed to fix within N rounds has a rewritten message, and the run is repeated for
     those tasks.
 
@@ -461,21 +461,7 @@ Definition of done (7.5) for phase 2:
 - Exit: 7.5 passes on a clean clone; `npm pack` contents checked (only `dist/`, `agent/`, `examples/`, docs, licenses).
   Publishing to npm needs the user's explicit approval.
 
-## 9. feature-workflow integration (separate plan, in the feature-workflow repo)
-
-Can start after phase 4 for reading and after phase 5 for checks. In short:
-
-1. Vendor `dist/typed-markdown.mjs` into `src/vendor/`.
-2. Schemas in `src/schemas.js` for spec, PLAN, tasks, progress and DESIGN.
-3. Replace `parseFrontmatter`, `sections`, `field`, `listValue`, `parseSpec`, `parsePlan`, `parseDesign` with `read`;
-   keep feature-workflow-specific rules (`hasReferences`, design tokens) in `check` or in feature-workflow.
-4. Skills call `fw card <doc>` and `fw check` instead of describing the format by hand.
-5. A PostToolUse hook runs `fw check --file` on edited docs.
-6. Templates come from `template()`, or a test checks they read cleanly; fields feature-workflow writes go through
-   `set()`.
-7. Migrate the existing docs to the new format (title from frontmatter to `#`, ids as code spans).
-
-## 10. Out of scope for v1
+## 9. Out of scope for v1
 
 - A general Markdown schema language beyond the combinators above.
 - An LSP server or editor extension.
@@ -483,7 +469,7 @@ Can start after phase 4 for reading and after phase 5 for checks. In short:
 - YAML frontmatter.
 - Runtimes other than Node.
 
-## 11. Open questions
+## 10. Open questions
 
 1. npm package name: `typed-markdown` was unclaimed on 2026-12-08; not reserved.
 2. ~~The parser choice~~: settled by the phase 1 spike (micromark/mdast).

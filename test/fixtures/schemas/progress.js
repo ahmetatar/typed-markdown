@@ -1,4 +1,4 @@
-// Schema for samples/features/<id>/progress.md (feature-workflow style): one `##` section per dated entry.
+// Schema for samples/features/<id>/progress.md: one `##` section per dated entry.
 /** @param {import('../../cases/fixtures.cases.js').Combinators} c */
 export default ({ doc, section, heading, repeat, fields, inline, text, oneOf }) =>
   doc({

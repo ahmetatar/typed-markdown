@@ -5,5 +5,4 @@ Start every session by reading [README.md](README.md) (goal, rejected approaches
 [IMPLEMENTATION.md](IMPLEMENTATION.md) phase by phase and record decisions there.
 
 - Discuss a design change before building it. Three earlier approaches were rejected (see README); don't re-propose them.
-- The first user is feature-workflow (`~/Desktop/Repos/feature-workflow`). Try ideas on the sample docs in its
-  untracked `test/example/orders-api/docs/features/`.
+- Try ideas on the sample docs in [samples/features/](samples/features/).

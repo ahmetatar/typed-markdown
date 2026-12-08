@@ -30,8 +30,8 @@ The structure lives in Markdown's own elements, but the reader is a strict gramm
 - **Concordion**: the command lives inside a link. The link text is the value a human reads, the command is in the
   link title, and a link target of `-` marks it as a command. The document is converted to XHTML before it runs.
 - **Tessl**: `.spec.md` with YAML frontmatter. A `[@test](tests/x.py)` link sits next to the requirement it verifies;
-  there are also `[@generate]` and `[@use]`. This is the closest match to feature-workflow's AC → test file link, and
-  as a link it renders cleanly on GitHub.
+  there are also `[@generate]` and `[@use]`. This is the closest match to linking an acceptance criterion to
+  its test file, and as a link it renders cleanly on GitHub.
 - **specdown (corca-ai)**: one file is the spec, the test and the report. Executable fenced blocks, doctest-style `$`
   lines, blockquote directives (`> check:name`). It has a dry-run mode that parses and validates without running, and
   an agent skill.
@@ -48,8 +48,8 @@ The structure lives in Markdown's own elements, but the reader is a strict gramm
 ## 5. A separate structured format (requirements as code)
 
 **StrictDoc** (`.sdoc`) and **sphinx-needs** (RST objects). They are the strongest at traceability matrices from
-requirement to code and test, but the file is no longer Markdown. This is where feature-workflow's rejected
-`structured-docs` approach would end up.
+requirement to code and test, but the file is no longer Markdown. This is where the rejected `structured-docs`
+approach (README) would end up.
 
 ## 6. Schema validation of Markdown structure (closest prior art for this project)
 
