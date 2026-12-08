@@ -1,0 +1,161 @@
+{
+  "file": "samples/features/create-order/spec.md",
+  "side": "canonical",
+  "schema": "spec",
+  "value": {
+    "title": {
+      "md": "Create an order",
+      "plain": "Create an order"
+    },
+    "Goal": {
+      "md": "The shop front creates orders through the API. The plan's scope: POST /orders validates the body, stores the order\nand returns it with its new id."
+    },
+    "Scope": {
+      "In": {
+        "md": "POST /orders with a JSON body; the new order can be read with GET /orders/:id (feature `orders`).",
+        "plain": "POST /orders with a JSON body; the new order can be read with GET /orders/:id (feature orders)."
+      },
+      "Out": {
+        "md": "payment, stock, persistence across restarts.",
+        "plain": "payment, stock, persistence across restarts."
+      }
+    },
+    "Contracts": [
+      {
+        "md": "`POST /orders` with `{ \"total\": <number > 0> }` → 201, `{ \"id\": \"<new id>\", \"status\": \"new\", \"total\": <total> }`.",
+        "plain": "POST /orders with { \"total\": <number > 0> } → 201, { \"id\": \"<new id>\", \"status\": \"new\", \"total\": <total> }."
+      },
+      {
+        "md": "A missing, non-numeric or non-positive total, or a body that is not JSON → 400, `{ \"error\": \"total must be a positive number\" }`.",
+        "plain": "A missing, non-numeric or non-positive total, or a body that is not JSON → 400, { \"error\": \"total must be a positive number\" }."
+      },
+      {
+        "md": "Every request is logged as one line: `<METHOD> <path> <status>`.",
+        "plain": "Every request is logged as one line: <METHOD> <path> <status>."
+      }
+    ],
+    "Edge cases and errors": [
+      {
+        "md": "Body that is not JSON: 400, same error.",
+        "plain": "Body that is not JSON: 400, same error."
+      }
+    ],
+    "Stop and ask": [
+      {
+        "md": "Orders need to survive a restart (that needs a database: a question for the human).",
+        "plain": "Orders need to survive a restart (that needs a database: a question for the human)."
+      }
+    ],
+    "Acceptance criteria": [
+      {
+        "id": "AC-01",
+        "title": {
+          "md": "A valid order is created and can be read back",
+          "plain": "A valid order is created and can be read back"
+        },
+        "Type": "integration",
+        "Run": "node --test",
+        "Tests": [
+          "tests/create-order/create.test.js"
+        ],
+        "body": [
+          [
+            "Given",
+            {
+              "md": "the API has no orders",
+              "plain": "the API has no orders"
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "a client sends POST /orders with { \"total\": 19.9 }",
+              "plain": "a client sends POST /orders with { \"total\": 19.9 }"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "the response is 201 with status \"new\", total 19.9 and an id",
+              "plain": "the response is 201 with status \"new\", total 19.9 and an id"
+            }
+          ],
+          [
+            "And",
+            {
+              "md": "a GET of /orders/ with that id returns the same order",
+              "plain": "a GET of /orders/ with that id returns the same order"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "AC-02",
+        "title": {
+          "md": "An invalid total is refused",
+          "plain": "An invalid total is refused"
+        },
+        "Type": "integration",
+        "Run": "node --test",
+        "Tests": [
+          "tests/create-order/invalid.test.js",
+          "tests/create-order/not-json.test.js"
+        ],
+        "body": [
+          [
+            "Given",
+            {
+              "md": "the API is running",
+              "plain": "the API is running"
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "a client sends POST /orders with { \"total\": -5 }, with { \"total\": \"abc\" } and with a body that is not JSON",
+              "plain": "a client sends POST /orders with { \"total\": -5 }, with { \"total\": \"abc\" } and with a body that is not JSON"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "each response is 400 with { \"error\": \"total must be a positive number\" }",
+              "plain": "each response is 400 with { \"error\": \"total must be a positive number\" }"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "AC-03",
+        "title": {
+          "md": "The on-call engineer can follow requests in the log",
+          "plain": "The on-call engineer can follow requests in the log"
+        },
+        "Type": "manual",
+        "body": [
+          [
+            "Given",
+            {
+              "md": "the API runs with npm start",
+              "plain": "the API runs with npm start"
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "an order is created and then read",
+              "plain": "an order is created and then read"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "the console shows one line per request, such as \"POST /orders 201\", that the on-call engineer finds readable",
+              "plain": "the console shows one line per request, such as \"POST /orders 201\", that the on-call engineer finds readable"
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

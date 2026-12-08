@@ -1,0 +1,25 @@
+{
+  "side": "canonical",
+  "schema": "entries",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Notes": [
+      {
+        "id": "N-01",
+        "title": {
+          "md": "A note",
+          "plain": "A note"
+        },
+        "Links": [
+          "a"
+        ],
+        "body": {
+          "md": "Some text:\n\n- a prose bullet"
+        }
+      }
+    ]
+  }
+}

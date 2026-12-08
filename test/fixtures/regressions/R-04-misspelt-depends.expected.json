@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "plan",
+  "errors": [
+    {
+      "code": "unknown-field",
+      "path": "Features[create-order]",
+      "start": {
+        "line": 15,
+        "column": 3
+      },
+      "end": {
+        "line": 15,
+        "column": 14
+      },
+      "fix": {
+        "replacement": "**Depends:**"
+      }
+    }
+  ]
+}

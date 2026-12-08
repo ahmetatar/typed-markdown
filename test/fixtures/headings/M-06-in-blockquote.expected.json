@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "unexpected-node",
+      "path": "",
+      "start": {
+        "line": 3,
+        "column": 1
+      },
+      "end": {
+        "line": 3,
+        "column": 13
+      }
+    }
+  ]
+}

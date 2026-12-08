@@ -1,0 +1,39 @@
+{
+  "file": "samples/features/PLAN.md",
+  "side": "canonical",
+  "schema": "plan",
+  "value": {
+    "title": {
+      "md": "Plan",
+      "plain": "Plan"
+    },
+    "Intent": {
+      "md": "A tiny HTTP API for our shop's orders: look an order up by its id, and create new orders. JSON in, JSON out."
+    },
+    "Features": [
+      {
+        "id": "orders",
+        "title": {
+          "md": "Look up an order",
+          "plain": "Look up an order"
+        },
+        "body": {
+          "md": "GET /orders/:id returns the order, 404 for an unknown id."
+        }
+      },
+      {
+        "id": "create-order",
+        "title": {
+          "md": "Create an order",
+          "plain": "Create an order"
+        },
+        "Depends": [
+          "orders"
+        ],
+        "body": {
+          "md": "POST /orders validates the body, stores the order and returns it with its new id."
+        }
+      }
+    ]
+  }
+}

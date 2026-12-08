@@ -1,0 +1,22 @@
+{
+  "side": "deviant",
+  "schema": "entries",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Notes": [
+      {
+        "id": "N-01",
+        "title": {
+          "md": "A note",
+          "plain": "A note"
+        },
+        "body": {
+          "md": "Text.\n\n```md\n### `N-02` Fake\n```\n\n<!--\n### `N-03` Hidden\n-->"
+        }
+      }
+    ]
+  }
+}

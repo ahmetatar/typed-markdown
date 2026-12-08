@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "token-separator",
+      "path": "Details.Tags",
+      "start": {
+        "line": 6,
+        "column": 16
+      },
+      "end": {
+        "line": 6,
+        "column": 18
+      },
+      "fix": {
+        "replacement": ", "
+      }
+    }
+  ]
+}

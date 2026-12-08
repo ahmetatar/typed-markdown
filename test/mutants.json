@@ -345,6 +345,54 @@
       "test": "test/unit/parse.test.js",
       "name": "a block ends at its last content line",
       "equivalent": "Every block range starts with a character that is not a container prefix (a list marker, `>` for a blockquote, or content), so the backward scan stops before reaching start. The guard keeps end >= start regardless. Checked 2026-12-08: the totality fuzz passes with this mutant applied for TMD_SEED=1..60."
+    },
+    {
+      "id": "meta-fixture-side-flipped",
+      "file": "test/fixtures/headings/M-05-no-closing.expected.json",
+      "find": "\"side\": \"canonical\"",
+      "replace": "\"side\": \"deviant\"",
+      "test": "test/meta/trace.test.js",
+      "name": "M-05 has a deviant and a canonical fixture"
+    },
+    {
+      "id": "meta-fixture-range-outside",
+      "file": "test/fixtures/headings/M-04-setext.expected.json",
+      "find": "\"line\": 4,",
+      "replace": "\"line\": 40,",
+      "test": "test/meta/fixtures.test.js",
+      "name": "fixture M-04-setext: well formed"
+    },
+    {
+      "id": "meta-fixture-code-undocumented",
+      "file": "test/fixtures/fields/M-15-duplicate.expected.json",
+      "find": "\"duplicate-field\"",
+      "replace": "\"duplicate-label\"",
+      "test": "test/meta/errors.test.js",
+      "name": "every code a fixture expects is documented"
+    },
+    {
+      "id": "meta-schema-unknown-combinator",
+      "file": "test/fixtures/schemas/blocks.js",
+      "find": "table({ Name: token(), Value: text() })",
+      "replace": "grid({ Name: token(), Value: text() })",
+      "test": "test/meta/fixtures.test.js",
+      "name": "schema blocks: builds a doc"
+    },
+    {
+      "id": "meta-errors-doc-entry-removed",
+      "file": "docs/errors.md",
+      "find": "### `ordered-list`",
+      "replace": "### ordered-list",
+      "test": "test/meta/errors.test.js",
+      "name": "every code a fixture expects is documented"
+    },
+    {
+      "id": "meta-real-doc-uncovered",
+      "file": "test/fixtures/real/D-tasks.expected.json",
+      "find": "\"file\": \"samples/features/orders/tasks.md\"",
+      "replace": "\"file\": \"samples/features/orders/progress.md\"",
+      "test": "test/meta/trace.test.js",
+      "name": "every document in samples/ has a real-document fixture"
     }
   ]
 }

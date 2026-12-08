@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "empty-token",
+      "path": "Details.Owner",
+      "start": {
+        "line": 5,
+        "column": 14
+      },
+      "end": {
+        "line": 5,
+        "column": 17
+      }
+    }
+  ]
+}

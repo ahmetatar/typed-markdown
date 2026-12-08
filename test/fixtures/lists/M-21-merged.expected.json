@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "entries",
+  "errors": [
+    {
+      "code": "list-merged",
+      "path": "Notes[N-01]",
+      "start": {
+        "line": 9,
+        "column": 1
+      },
+      "end": {
+        "line": 9,
+        "column": 17
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "value": {
+    "title": {
+      "md": "Issue #12 fixed",
+      "plain": "Issue #12 fixed"
+    },
+    "Details": {
+      "Owner": "ana",
+      "Note": {
+        "md": "see #12 # not a comment",
+        "plain": "see #12 # not a comment"
+      },
+      "Test": "a#1.test.js"
+    }
+  }
+}

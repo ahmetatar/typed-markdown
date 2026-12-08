@@ -1,0 +1,17 @@
+{
+  "side": "canonical",
+  "schema": "blocks",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Code": {
+      "lang": "sh",
+      "code": "npm test"
+    },
+    "Items": [
+      "a"
+    ]
+  }
+}

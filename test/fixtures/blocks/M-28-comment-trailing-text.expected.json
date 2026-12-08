@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "comment-trailing-text",
+      "path": "Details",
+      "start": {
+        "line": 5,
+        "column": 17
+      },
+      "end": {
+        "line": 5,
+        "column": 27
+      }
+    }
+  ]
+}

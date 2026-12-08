@@ -1,0 +1,74 @@
+{
+  "side": "canonical",
+  "schema": "entries",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Entries": [
+      {
+        "id": "E-01",
+        "title": {
+          "md": "First entry",
+          "plain": "First entry"
+        },
+        "Status": "open",
+        "body": [
+          [
+            "Given",
+            {
+              "md": "a start",
+              "plain": "a start"
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "it runs",
+              "plain": "it runs"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "it ends",
+              "plain": "it ends"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "E-02",
+        "title": {
+          "md": "Second entry",
+          "plain": "Second entry"
+        },
+        "Status": "open",
+        "body": [
+          [
+            "Given",
+            {
+              "md": "a start",
+              "plain": "a start"
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "it runs",
+              "plain": "it runs"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "it ends",
+              "plain": "it ends"
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

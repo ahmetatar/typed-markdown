@@ -1,0 +1,13 @@
+{
+  "side": "deviant",
+  "schema": "entries",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Summary": {
+      "md": "Some *text* and a list:\n\n- one\n* two\n\n### A sub-heading\n\n```js\nx()\n```\n\n<div>raw</div>\n\n| a |\n| - |\n| 1 |"
+    }
+  }
+}

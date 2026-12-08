@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "suspicious-char",
+      "path": "",
+      "start": {
+        "line": 3,
+        "column": 11
+      },
+      "end": {
+        "line": 3,
+        "column": 12
+      },
+      "fix": {
+        "replacement": " "
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "side": "deviant",
+  "schema": "entries",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "intro": {
+      "md": "An intro."
+    },
+    "Summary": {
+      "md": "Short."
+    }
+  }
+}

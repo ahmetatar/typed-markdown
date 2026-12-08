@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "blocks",
+  "errors": [
+    {
+      "code": "table-cells",
+      "path": "Table",
+      "start": {
+        "line": 8,
+        "column": 1
+      },
+      "end": {
+        "line": 8,
+        "column": 22
+      }
+    }
+  ]
+}

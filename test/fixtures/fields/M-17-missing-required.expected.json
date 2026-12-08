@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "missing-field",
+      "path": "Details.Owner",
+      "start": {
+        "line": 5,
+        "column": 20
+      },
+      "end": {
+        "line": 5,
+        "column": 20
+      }
+    }
+  ]
+}

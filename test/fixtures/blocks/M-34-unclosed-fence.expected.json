@@ -1,0 +1,18 @@
+{
+  "side": "deviant",
+  "schema": "blocks",
+  "errors": [
+    {
+      "code": "unclosed-fence",
+      "path": "Code",
+      "start": {
+        "line": 5,
+        "column": 1
+      },
+      "end": {
+        "line": 10,
+        "column": 6
+      }
+    }
+  ]
+}

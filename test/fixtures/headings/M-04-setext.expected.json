@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "setext-heading",
+      "path": "Details",
+      "start": {
+        "line": 3,
+        "column": 1
+      },
+      "end": {
+        "line": 4,
+        "column": 8
+      },
+      "fix": {
+        "replacement": "## Details"
+      }
+    }
+  ]
+}

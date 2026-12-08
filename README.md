@@ -3,7 +3,8 @@
 Working name. A small library for Markdown documents that humans and LLMs write and read as plain Markdown, and that
 code reads deterministically against a schema: nothing in a structured part is silently dropped or misread.
 
-Status: phase 1 of [IMPLEMENTATION.md](IMPLEMENTATION.md) done (source layer and parser); no reader yet. Findings with sources: [RESEARCH.md](RESEARCH.md).
+Status: phases 1 and 2 of [IMPLEMENTATION.md](IMPLEMENTATION.md) done (source layer, parser, confirmed edge-case
+matrix and its fixtures); no reader yet. Findings with sources: [RESEARCH.md](RESEARCH.md).
 
 ## Where this comes from
 

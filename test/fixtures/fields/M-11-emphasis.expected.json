@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "label-format",
+      "path": "Details",
+      "start": {
+        "line": 5,
+        "column": 3
+      },
+      "end": {
+        "line": 5,
+        "column": 11
+      },
+      "fix": {
+        "replacement": "**Owner:**"
+      }
+    }
+  ]
+}

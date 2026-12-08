@@ -1,0 +1,14 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Details": {
+      "Owner": "ana",
+      "Blocker": null
+    }
+  }
+}

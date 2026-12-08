@@ -1,0 +1,40 @@
+{
+  "file": "samples/features/orders/progress.md",
+  "side": "canonical",
+  "schema": "progress",
+  "value": {
+    "title": {
+      "md": "Progress — orders",
+      "plain": "Progress — orders"
+    },
+    "intro": {
+      "md": "The agent's notes between sessions, newest last. Not locked.\nRead this and `git log` at the start of every session; add an entry before you end one.",
+      "plain": "The agent's notes between sessions, newest last. Not locked.\nRead this and git log at the start of every session; add an entry before you end one."
+    },
+    "body": [
+      {
+        "date": {
+          "md": "2026-12-08",
+          "plain": "2026-12-08"
+        },
+        "Did": {
+          "md": "`createApp` in `src/app.js`, GET /orders/:id for a known id (commit `a1b2c3d`).",
+          "plain": "createApp in src/app.js, GET /orders/:id for a known id (commit a1b2c3d)."
+        },
+        "State": {
+          "status": "in-progress",
+          "note": {
+            "md": "AC-01 passes, AC-02 not started.",
+            "plain": "AC-01 passes, AC-02 not started."
+          }
+        },
+        "Next": {
+          "md": "the 404 path for an unknown id.",
+          "plain": "the 404 path for an unknown id."
+        },
+        "Blocked on": null,
+        "Shortcuts": null
+      }
+    ]
+  }
+}

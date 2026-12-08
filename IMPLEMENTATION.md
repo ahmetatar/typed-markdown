@@ -55,7 +55,7 @@ agent/
   claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd check --file)
 examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs (feature-workflow style)
 test/
-  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions)
+  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (samples); schemas/
   laws/            property tests (7.3) and the totality fuzz
   meta/            traceability and error-catalogue tests
   cli/             tmd end to end
@@ -132,15 +132,18 @@ checkProject(config, root)       // → errors across all matched files, includi
 | `prose()` | any block content (a free region) | `{ md }` |
 | `list(item, { min? })` | a bullet list, each item read by `item` | array |
 | `checklist(item)` | a task list (`- [ ]` / `- [x]`), item may have nested fields | array of `{ done, … }` |
+| `inline({ key: schema, … })` | a field value or list item made of a `token()` then a `text()`, like a heading | object |
 | `steps(keywords)` | paragraphs that each start with a strong keyword | `[keyword, text][]` |
 | `table({ Column: schema, … })` | a GFM table with exactly these headers | array of row objects |
+| `code({ lang? })` | one fenced code block; `lang` must match when given | `{ lang, code }` |
 
 Modifiers: `.optional()`, `.none()` (allows `—` as an explicit empty value). Each combinator implements four
 operations from one definition: `read`, `print`, `describe` (for the card) and `locate` (for edits).
 
 ## 6. Edge-case matrix (proposed decisions)
 
-Phase 2 turns every row into fixtures for both sides (7.2), and the user confirms each decision. "fix" means the error carries a computed fix.
+Phase 2 turns every row into fixtures for both sides (7.2). Confirmed by the user on 2026-12-08, with the changes
+to M-20, M-21, M-26 and M-28 and the new row M-34 recorded in the phase 2 record. "fix" means the error carries a computed fix.
 
 | ID | Case | Decision |
 |---|---|---|
@@ -163,20 +166,21 @@ Phase 2 turns every row into fixtures for both sides (7.2), and the user confirm
 | M-17 | Empty value | error unless the field is optional and absent; `—` only with `.none()` |
 | M-18 | Token value with extra text around the code span | error |
 | M-19 | Empty code span | error |
-| M-20 | Token list separator other than `, `, trailing comma | error + fix |
-| M-21 | A second bullet list right after a fields list (merges into one list in CommonMark) | error that says why + fix |
+| M-20 | Token list separator other than `, ` or `,` + line break, trailing comma | error + fix; `,` + line break is accepted, fmt joins the line |
+| M-21 | A second bullet list right after a fields list (merges into one list in CommonMark, even across a blank line) | error that says why; no fix (a different marker would be undone by fmt, M-22) |
 | M-22 | `*` or `+` bullet markers | accept; fmt uses `-` |
 | M-23 | Ordered list where a bullet list is expected | error |
 | M-24 | Loose vs tight list | accept |
 | M-25 | Lazy continuation line | read as the AST does; any text that ends up in a token value → error |
-| M-26 | Indented code block in a structured region | error unless `code()` is expected there |
+| M-26 | Indented code block in a structured region | error, also where `code()` is expected; fix to a fence where `code()` is expected |
 | M-27 | Two steps on consecutive lines (one paragraph, softbreak before a strong keyword) | error + fix (blank line) |
-| M-28 | HTML comment | accept anywhere, recorded, no value (templates use them) |
+| M-28 | HTML comment | accept as a block of its own anywhere, no value (templates use them); text after `-->` on the same line → error; a comment inside a field value → error |
 | M-29 | Other raw HTML, footnotes, link reference definitions in a structured region | error |
 | M-30 | Table row with a different cell count than the header | error |
 | M-31 | Duplicate id in a `repeat` | error |
 | M-32 | Gaps or unsorted ids in a `repeat` | accept |
 | M-33 | Content in a free region (`prose()`) | accept anything |
+| M-34 | Unclosed fence or HTML comment in a structured region (it swallows the rest of the file) | error |
 
 ## 7. Tests and definition of done
 
@@ -342,6 +346,65 @@ Definition of done (7.5) for phase 1:
   - **The user has confirmed every matrix decision** (section 6). Rows changed in review are updated here first.
   - Traceability meta-test passes: every M-xx and R-xx has fixtures, both sides for every row.
   - The fixture suite runs and every fixture fails because the reader is missing, not because of a broken fixture.
+
+#### Phase 2 record (2026-12-08)
+
+**Matrix confirmed** by the user, with five changes now in section 6 and 5: M-20 also accepts `,` + line break
+(wrapped lists); M-21 has no fix (a blank line does not split the lists, and another marker would be undone by fmt);
+M-26 rejects indented code everywhere, fixing it to a fence where `code()` is expected; M-28 accepts a comment only
+as a block of its own (text after `-->` on its line, and a comment inside a field value, are errors); new row M-34,
+an unclosed fence or comment in a structured region. `code({ lang? })` is added to the combinators.
+
+**Fixtures:** 101 in `test/fixtures/<area>/` (34 matrix rows, both sides each, and R-01 to R-04) and 4 real-document
+fixtures in `test/fixtures/real/` that name their file in `samples/`. Each `.expected.json` holds `side`
+(`deviant` or `canonical`), `schema`, and either `value` or `errors`. Fixture schemas live in
+`test/fixtures/schemas/` as `export default (c) => c.doc(…)`, so they load before the combinators exist.
+`test/cases/fixtures.cases.js` runs them against `src/` and against the bundle; until `read` exists every read and
+fix-verification test is `todo` and fails on its first assertion, "no reader" (250 todo tests, all with that
+message). `test/meta/fixtures.test.js` checks the fixture files alone: shape, ranges inside the file, errors sorted,
+schemas built only from the closed combinator set.
+
+**Meta-tests:** `test/meta/trace.test.js` (matrix rows are read from section 6, regressions from 7.2) and
+`test/meta/errors.test.js` against the new `docs/errors.md` (28 codes). The "every code raised in `src/` is
+documented" check is `todo` until the reader exists: `src/source.js` raises `invalid-utf8`, which has no matrix row
+yet; phase 3 decides how it surfaces and adds the row with the user.
+
+Decisions taken (API details the fixtures needed; phase 3 implements them):
+
+1. **Values are flat.** A section's value merges its heading parts, its field labels and `body`; a document's value
+   merges `title`, `intro`, `body` and its named sections. So `Acceptance criteria[AC-02].Tests` is a plain property
+   path. An optional part that is absent is left out; `—` under `.none()` is `null`.
+2. **Value shapes:** `text()` → `{ md, plain }`, where `md` is the source slice with line endings as `\n` and
+   `plain` the text with code spans unwrapped; `prose()` → `{ md }`, comments included; `steps()` →
+   `[keyword, text][]`; `checklist()` items → `{ done, …parts, …fields }`; `code()` → `{ lang, code }`.
+3. **Exactly one space** separates a label, a keyword or a heading token from what follows; it is not part of the
+   value.
+4. **New in the combinator set:** `inline({ … })` for a field value or list item made of a token and a text (as in
+   `` **State:** `in-progress` AC-01 passes ``), and `text({ pattern })` for a text compared whole against an
+   anchored pattern (the progress date heading). `doc()` also takes `body` (content that is not named `##` sections,
+   such as tasks.md's checklist), and `intro: text()` means exactly one paragraph.
+5. **Error ranges** use mdast's convention (end is just after the last character). Errors about something missing
+   have an empty range at the end of the region where it belongs. A fix replaces the error's range unless it gives
+   its own (only `steps-merged` does).
+6. **Paths:** the innermost region the reader identified; repeated items by id (`Entries[E-01]`); the root is `""`.
+7. **One error per cause.** A node with an error is not checked further, and a near-miss name with a fix stands in
+   for the name it suggests (no extra `missing-*` error).
+
+Definition of done (7.5) for phase 2:
+
+1. `npm test`: 508 tests, 257 pass, 0 fail, 251 todo (250 read and fix-verification tests waiting for the reader,
+   1 catalogue check of `src/`).
+2. `npx tsc --noEmit` passes.
+3. `node scripts/mutate.mjs`: 49 mutants, 0 survived. Phase 2 adds no `src/` module; the 6 new mutants break a
+   fixture, a schema or the catalogue and are each caught by the meta-tests.
+4. Coverage of `src/`: 100% lines, branches and functions (unchanged; phase 2 adds tests only).
+5. Traceability passes; the catalogue passes except the `todo` above.
+6. No test was weakened or deleted.
+7. Not tested: whether the fixtures' values and ranges are right can only be shown by the reader; they were chosen by
+   hand from the rules, and a scratch script only turned the chosen source text into line and column numbers.
+   Every fixture except the four real documents is invented.
+8. Found and fixed on the way: `.gitignore`'s `dist/` also ignored `test/dist/`, so the phase 1 package suite was
+   never committed. It is now `/dist/`.
 
 ### Phase 3: reader
 

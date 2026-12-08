@@ -1,0 +1,29 @@
+{
+  "side": "deviant",
+  "schema": "entries",
+  "errors": [
+    {
+      "code": "steps-merged",
+      "path": "Entries[E-01].body",
+      "start": {
+        "line": 10,
+        "column": 1
+      },
+      "end": {
+        "line": 10,
+        "column": 9
+      },
+      "fix": {
+        "replacement": "\n\n",
+        "start": {
+          "line": 9,
+          "column": 18
+        },
+        "end": {
+          "line": 10,
+          "column": 1
+        }
+      }
+    }
+  ]
+}

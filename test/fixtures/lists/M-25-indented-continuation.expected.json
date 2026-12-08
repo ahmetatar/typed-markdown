@@ -1,0 +1,17 @@
+{
+  "side": "canonical",
+  "schema": "fields",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Details": {
+      "Owner": "ana",
+      "Note": {
+        "md": "one\ntwo",
+        "plain": "one\ntwo"
+      }
+    }
+  }
+}

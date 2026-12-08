@@ -1,0 +1,39 @@
+{
+  "file": "samples/features/orders/tasks.md",
+  "side": "canonical",
+  "schema": "tasks",
+  "value": {
+    "title": {
+      "md": "Tasks — orders",
+      "plain": "Tasks — orders"
+    },
+    "intro": {
+      "md": "The agent's plan for building orders, in order. Not locked: revise it as you learn.\nDone is decided by the ACs in spec.md, not by these boxes.",
+      "plain": "The agent's plan for building orders, in order. Not locked: revise it as you learn.\nDone is decided by the ACs in spec.md, not by these boxes."
+    },
+    "body": [
+      {
+        "done": true,
+        "id": "T-01",
+        "title": {
+          "md": "Serve GET /orders/:id from the starting list",
+          "plain": "Serve GET /orders/:id from the starting list"
+        },
+        "Covers": [
+          "AC-01"
+        ]
+      },
+      {
+        "done": false,
+        "id": "T-02",
+        "title": {
+          "md": "Return 404 with `{ \"error\": \"order not found\" }` for an unknown id",
+          "plain": "Return 404 with { \"error\": \"order not found\" } for an unknown id"
+        },
+        "Covers": [
+          "AC-02"
+        ]
+      }
+    ]
+  }
+}

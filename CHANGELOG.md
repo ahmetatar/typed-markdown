@@ -12,3 +12,4 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `parse`: GFM to mdast with the bundled micromark/mdast parser; exact offsets, line and column from our own offset
   map, non-overlapping node ranges.
 - Single-file bundle `dist/typed-markdown.mjs` with no runtime dependencies.
+- Error catalogue `docs/errors.md` and the fixtures for every edge-case matrix row, regression and sample document.

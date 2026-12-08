@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "blocks",
+  "errors": [
+    {
+      "code": "indented-code",
+      "path": "Code",
+      "start": {
+        "line": 5,
+        "column": 1
+      },
+      "end": {
+        "line": 5,
+        "column": 13
+      },
+      "fix": {
+        "replacement": "```sh\nnpm test\n```"
+      }
+    }
+  ]
+}

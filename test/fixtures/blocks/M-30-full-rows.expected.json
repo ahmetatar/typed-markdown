@@ -1,0 +1,26 @@
+{
+  "side": "canonical",
+  "schema": "blocks",
+  "value": {
+    "title": {
+      "md": "Sample",
+      "plain": "Sample"
+    },
+    "Table": [
+      {
+        "Name": "a",
+        "Value": {
+          "md": "one",
+          "plain": "one"
+        }
+      },
+      {
+        "Name": "b",
+        "Value": {
+          "md": "two",
+          "plain": "two"
+        }
+      }
+    ]
+  }
+}

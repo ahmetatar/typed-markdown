@@ -1,0 +1,21 @@
+{
+  "side": "deviant",
+  "schema": "fields",
+  "errors": [
+    {
+      "code": "suspicious-char",
+      "path": "Details.Owner",
+      "start": {
+        "line": 5,
+        "column": 17
+      },
+      "end": {
+        "line": 5,
+        "column": 18
+      },
+      "fix": {
+        "replacement": ""
+      }
+    }
+  ]
+}
