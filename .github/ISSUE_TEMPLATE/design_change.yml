@@ -1,0 +1,25 @@
+name: Design change
+description: Propose a change to the format, a combinator, an error code or a matrix decision. Discussed before any code.
+labels: [design]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't be written, is read wrongly, or is hard for a human or an LLM to get right today? Real documents help.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The change, with a before/after document.
+    validations:
+      required: true
+  - type: textarea
+    id: guarantees
+    attributes:
+      label: Effect on the guarantees
+      description: How it keeps G1–G6 (plain Markdown, full coverage, no text scraping, determinism, lens laws, actionable errors). If it revives a rejected approach (README), what is different?
+    validations:
+      required: true

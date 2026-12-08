@@ -1,0 +1,32 @@
+name: Bug report
+description: A document is read wrongly, an error is missing or wrong, or something crashes.
+labels: [bug]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Smallest input
+      description: The smallest document (and schema, if any) that shows the problem. Mention CRLF, BOM or unusual characters, since they don't survive copy and paste.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: The value or errors you expected, and the rule they follow from (a guarantee G1–G6 or a matrix row M-xx, if you know it).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What you got (value, errors, or the stack trace).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit, and Node version
+    validations:
+      required: true

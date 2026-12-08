@@ -1,0 +1,350 @@
+{
+  "mutants": [
+    {
+      "id": "source-bom-detect-false",
+      "file": "src/source.js",
+      "find": "const bom = text.charCodeAt(0) === BOM",
+      "replace": "const bom = false",
+      "test": "test/unit/source.test.js",
+      "name": "M-01 a BOM is stripped and remembered"
+    },
+    {
+      "id": "source-bom-strip-deleted",
+      "file": "src/source.js",
+      "find": "  if (bom) text = text.slice(1)\n",
+      "replace": "",
+      "test": "test/unit/source.test.js",
+      "name": "M-01 a BOM is stripped and remembered"
+    },
+    {
+      "id": "source-bytes-ignorebom",
+      "file": "src/source.js",
+      "find": "{ ignoreBOM: true }",
+      "replace": "{ ignoreBOM: false }",
+      "test": "test/unit/source.test.js",
+      "name": "M-01 a BOM in bytes is stripped too"
+    },
+    {
+      "id": "source-eol-crlf-boundary",
+      "file": "src/source.js",
+      "find": "if (crlf > lf && crlf >= cr)",
+      "replace": "if (crlf >= lf && crlf >= cr)",
+      "test": "test/unit/source.test.js",
+      "name": "M-02 dominant line ending"
+    },
+    {
+      "id": "source-eol-crlf-vs-cr",
+      "file": "src/source.js",
+      "find": "crlf > lf && crlf >= cr)",
+      "replace": "crlf > lf && crlf > cr)",
+      "test": "test/unit/source.test.js",
+      "name": "M-02 dominant line ending"
+    },
+    {
+      "id": "source-eol-cr-boundary",
+      "file": "src/source.js",
+      "find": "else if (cr > lf && cr > crlf)",
+      "replace": "else if (cr >= lf && cr > crlf)",
+      "test": "test/unit/source.test.js",
+      "name": "M-02 dominant line ending"
+    },
+    {
+      "id": "source-eol-cr-forced-false",
+      "file": "src/source.js",
+      "find": "else if (cr > lf && cr > crlf) eol = '\\r'",
+      "replace": "else if (false) eol = '\\r'",
+      "test": "test/unit/source.test.js",
+      "name": "M-02 dominant line ending"
+    },
+    {
+      "id": "source-eol-crlf-skip-deleted",
+      "file": "src/source.js",
+      "find": "        crlf++\n        i++\n",
+      "replace": "        crlf++\n",
+      "test": "test/unit/source.test.js",
+      "name": "M-02 dominant line ending"
+    },
+    {
+      "id": "source-issue-push-deleted",
+      "file": "src/source.js",
+      "find": "      issues.push({ code: 'invalid-utf8', offset: i })\n",
+      "replace": "",
+      "test": "test/unit/source.test.js",
+      "name": "invalid UTF-8 bytes are replaced"
+    },
+    {
+      "id": "source-suspicious-push-deleted",
+      "file": "src/source.js",
+      "find": "      suspicious.push({ offset: i, codePoint: c })\n",
+      "replace": "",
+      "test": "test/unit/source.test.js",
+      "name": "M-03 suspicious characters are listed"
+    },
+    {
+      "id": "source-suspicious-forced-false",
+      "file": "src/source.js",
+      "find": "} else if (isSuspicious(c)) {",
+      "replace": "} else if (false) {",
+      "test": "test/unit/source.test.js",
+      "name": "M-03 suspicious characters are listed"
+    },
+    {
+      "id": "source-suspicious-range-low",
+      "file": "src/source.js",
+      "find": "(cp >= 0x2000 && cp <= 0x200f)",
+      "replace": "(cp > 0x2000 && cp <= 0x200f)",
+      "test": "test/unit/source.test.js",
+      "name": "isSuspicious, range boundaries"
+    },
+    {
+      "id": "source-suspicious-range-high",
+      "file": "src/source.js",
+      "find": "(cp >= 0x7f && cp <= 0x9f)",
+      "replace": "(cp >= 0x7f && cp < 0x9f)",
+      "test": "test/unit/source.test.js",
+      "name": "isSuspicious, range boundaries"
+    },
+    {
+      "id": "source-suspicious-tab",
+      "file": "src/source.js",
+      "find": "(cp < 0x20 && cp !== 0x09 &&",
+      "replace": "(cp < 0x20 &&",
+      "test": "test/unit/source.test.js",
+      "name": "isSuspicious, range boundaries"
+    },
+    {
+      "id": "source-suspicious-nbsp-deleted",
+      "file": "src/source.js",
+      "find": "    cp === 0x00a0 || // no-break space\n",
+      "replace": "",
+      "test": "test/unit/source.test.js",
+      "name": "isSuspicious, range boundaries"
+    },
+    {
+      "id": "source-suspicious-return-false",
+      "file": "src/source.js",
+      "find": "export function isSuspicious(cp) {\n  return (",
+      "replace": "export function isSuspicious(cp) {\n  return false && (",
+      "test": "test/unit/source.test.js",
+      "name": "isSuspicious, range boundaries"
+    },
+    {
+      "id": "source-linestarts-crlf-deleted",
+      "file": "src/source.js",
+      "find": "    if (c === 0x0d && text.charCodeAt(i + 1) === 0x0a) i++\n",
+      "replace": "",
+      "test": "test/unit/source.test.js",
+      "name": "line starts for LF, CRLF and lone CR"
+    },
+    {
+      "id": "source-linestarts-cr-forced-false",
+      "file": "src/source.js",
+      "find": "if (c === 0x0a || c === 0x0d) starts.push",
+      "replace": "if (c === 0x0a) starts.push",
+      "test": "test/unit/source.test.js",
+      "name": "line starts for LF, CRLF and lone CR"
+    },
+    {
+      "id": "source-linestarts-off-by-one",
+      "file": "src/source.js",
+      "find": "starts.push(i + 1)",
+      "replace": "starts.push(i)",
+      "test": "test/unit/source.test.js",
+      "name": "line starts for LF, CRLF and lone CR"
+    },
+    {
+      "id": "source-linestarts-return-empty",
+      "file": "src/source.js",
+      "find": "  return starts\n",
+      "replace": "  return [0]\n",
+      "test": "test/unit/source.test.js",
+      "name": "line starts for LF, CRLF and lone CR"
+    },
+    {
+      "id": "source-pointat-boundary",
+      "file": "src/source.js",
+      "find": "if (starts[mid] <= o) lo = mid",
+      "replace": "if (starts[mid] < o) lo = mid",
+      "test": "test/unit/source.test.js",
+      "name": "pointAt maps offsets"
+    },
+    {
+      "id": "source-pointat-clamp-deleted",
+      "file": "src/source.js",
+      "find": "const o = Math.max(0, Math.min(offset, source.text.length))",
+      "replace": "const o = offset",
+      "test": "test/unit/source.test.js",
+      "name": "pointAt maps offsets"
+    },
+    {
+      "id": "source-pointat-column",
+      "file": "src/source.js",
+      "find": "column: o - starts[lo] + 1",
+      "replace": "column: o - starts[lo]",
+      "test": "test/unit/source.test.js",
+      "name": "pointAt maps offsets"
+    },
+    {
+      "id": "source-encode-constant",
+      "file": "src/source.js",
+      "find": "return source.bom ? '\\uFEFF' + text : text",
+      "replace": "return text",
+      "test": "test/unit/source.test.js",
+      "name": "M-01 a BOM is stripped and remembered"
+    },
+    {
+      "id": "source-encode-default",
+      "file": "src/source.js",
+      "find": "text = source.text) {",
+      "replace": "text = '') {",
+      "test": "test/unit/source.test.js",
+      "name": "M-01 a BOM is stripped and remembered"
+    },
+    {
+      "id": "parse-transforms-kept",
+      "file": "src/parse.js",
+      "find": "({ ...ext, transforms: [] })",
+      "replace": "({ ...ext })",
+      "test": "test/unit/parse.test.js",
+      "name": "every node has a position, including autolink literals"
+    },
+    {
+      "id": "parse-no-gfm",
+      "file": "src/parse.js",
+      "find": "const EXTENSIONS = [gfm()]",
+      "replace": "const EXTENSIONS = []",
+      "test": "test/unit/parse.test.js",
+      "name": "a table row keeps its real cell count"
+    },
+    {
+      "id": "parse-shift-zero",
+      "file": "src/parse.js",
+      "find": "=== 0xfeff ? 1 : 0",
+      "replace": "=== 0xfeff ? 0 : 0",
+      "test": "test/unit/parse.test.js",
+      "name": "a leading U+FEFF left after decode"
+    },
+    {
+      "id": "parse-at-drops-shift",
+      "file": "src/parse.js",
+      "find": "(point.offset) + shift",
+      "replace": "(point.offset)",
+      "test": "test/unit/parse.test.js",
+      "name": "a leading U+FEFF and an unclosed fence"
+    },
+    {
+      "id": "parse-root-start-deleted",
+      "file": "src/parse.js",
+      "find": "  if (shift) tree.position = { start: pointAt(map, 0), end: /** @type {any} */ (tree.position).end }\n",
+      "replace": "",
+      "test": "test/unit/parse.test.js",
+      "name": "a leading U+FEFF left after decode"
+    },
+    {
+      "id": "parse-parser-linecol-kept",
+      "file": "src/parse.js",
+      "find": "node.position = { start: pointAt(map, start), end: pointAt(map, end) }",
+      "replace": "node.position = { start: { ...p.start, offset: start }, end: { ...p.end, offset: end } }",
+      "test": "test/unit/parse.test.js",
+      "name": "line and column agree with the offset after a task checkbox"
+    },
+    {
+      "id": "parse-children-not-fixed",
+      "file": "src/parse.js",
+      "find": "kids.forEach((child, i) => fix(",
+      "replace": "kids.slice(0, 0).forEach((child, i) => fix(",
+      "test": "test/unit/parse.test.js",
+      "name": "line and column agree with the offset after a task checkbox"
+    },
+    {
+      "id": "parse-clamp-deleted",
+      "file": "src/parse.js",
+      "find": "Math.min(at(p.end), maxEnd)",
+      "replace": "at(p.end)",
+      "test": "test/unit/parse.test.js",
+      "name": "a list item with an unclosed fence does not overlap"
+    },
+    {
+      "id": "parse-next-start-ignored",
+      "file": "src/parse.js",
+      "find": "i + 1 < kids.length ? Math.min(end, nextStarts[i + 1]) : end",
+      "replace": "end",
+      "test": "test/unit/parse.test.js",
+      "name": "a list item with an unclosed fence does not overlap"
+    },
+    {
+      "id": "parse-trim-forced-false",
+      "file": "src/parse.js",
+      "find": "if (block) end = trimEnd(",
+      "replace": "if (false) end = trimEnd(",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line"
+    },
+    {
+      "id": "parse-blockquote-prefix",
+      "file": "src/parse.js",
+      "find": "node.type === 'blockquote' ? SPACE : PREFIX",
+      "replace": "PREFIX",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line"
+    },
+    {
+      "id": "parse-blocks-forced-true",
+      "file": "src/parse.js",
+      "find": "const blocks = BLOCK_PARENTS.has(node.type)",
+      "replace": "const blocks = true",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line"
+    },
+    {
+      "id": "parse-listitem-not-block-parent",
+      "file": "src/parse.js",
+      "find": "'list', 'listItem', 'footnoteDefinition'",
+      "replace": "'list', 'footnoteDefinition'",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line"
+    },
+    {
+      "id": "parse-trim-skip-prefix-deleted",
+      "file": "src/parse.js",
+      "find": "    while (i > start && prefix.has(text[i - 1])) i--\n",
+      "replace": "",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line"
+    },
+    {
+      "id": "parse-trim-cr-forced-false",
+      "file": "src/parse.js",
+      "find": "text[i - 1] !== '\\n' && text[i - 1] !== '\\r'",
+      "replace": "text[i - 1] !== '\\n'",
+      "test": "test/unit/parse.test.js",
+      "name": "a list item with an unclosed fence does not overlap"
+    },
+    {
+      "id": "parse-trim-cut-off-by-one",
+      "file": "src/parse.js",
+      "find": "end = i - 1",
+      "replace": "end = i",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line"
+    },
+    {
+      "id": "parse-start-floor-deleted",
+      "file": "src/parse.js",
+      "find": "Math.max(start, Math.min(at(p.end), maxEnd))",
+      "replace": "Math.min(at(p.end), maxEnd)",
+      "test": "test/unit/parse.test.js",
+      "name": "a list item with an unclosed fence does not overlap",
+      "equivalent": "maxEnd is the parent's end or the next sibling's start, both of which are at or after this node's start in every tree the parser builds, so the floor never applies. It guards against end < start if that ever changes. Checked 2026-12-08: the totality fuzz passes with this mutant applied for TMD_SEED=1..60."
+    },
+    {
+      "id": "parse-trim-start-guard",
+      "file": "src/parse.js",
+      "find": "if (i === start || (",
+      "replace": "if ((",
+      "test": "test/unit/parse.test.js",
+      "name": "a block ends at its last content line",
+      "equivalent": "Every block range starts with a character that is not a container prefix (a list marker, `>` for a blockquote, or content), so the backward scan stops before reaching start. The guard keeps end >= start regardless. Checked 2026-12-08: the totality fuzz passes with this mutant applied for TMD_SEED=1..60."
+    }
+  ]
+}

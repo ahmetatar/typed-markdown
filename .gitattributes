@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Fixtures hold exact bytes (CRLF, BOM, mixed line endings); git must not convert them.
+test/fixtures/** -text
+# Generated: hide from diffs and language stats.
+src/vendor/mdast.js linguist-generated=true -diff
+src/vendor/LICENSES.md linguist-generated=true
+package-lock.json linguist-generated=true

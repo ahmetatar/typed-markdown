@@ -1,0 +1,49 @@
+{
+  "name": "typed-markdown",
+  "version": "0.0.0",
+  "description": "Plain GFM documents read deterministically against a schema.",
+  "keywords": [
+    "markdown",
+    "gfm",
+    "schema",
+    "validation",
+    "mdast",
+    "llm",
+    "parser"
+  ],
+  "author": "Ahmet Atar (https://github.com/ahmetatar)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmetatar/typed-markdown.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ahmetatar/typed-markdown/issues"
+  },
+  "homepage": "https://github.com/ahmetatar/typed-markdown#readme",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "bundle-parser": "node scripts/bundle-parser.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test \"test/**/*.test.js\"",
+    "typecheck": "tsc --noEmit",
+    "mutate": "node scripts/mutate.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"src/vendor/**\" \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/node": "26.6.11",
+    "esbuild": "0.28.2",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "micromark-extension-gfm": "3.0.0",
+    "typescript": "7.0.2"
+  }
+}

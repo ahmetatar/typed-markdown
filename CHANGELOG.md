@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Source layer (`decode`, `encode`, `pointAt`, `lineStartsOf`, `isSuspicious`): BOM, line endings, offset map,
+  suspicious characters and invalid UTF-8.
+- `parse`: GFM to mdast with the bundled micromark/mdast parser; exact offsets, line and column from our own offset
+  map, non-overlapping node ranges.
+- Single-file bundle `dist/typed-markdown.mjs` with no runtime dependencies.

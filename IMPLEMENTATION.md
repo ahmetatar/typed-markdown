@@ -1,0 +1,427 @@
+# Implementation plan
+
+The plan agreed on 2026-12-08. Why each decision was made: [README.md](README.md) ("Decided"). The target format:
+[samples/features/](samples/features/).
+
+Work through the phases in order. A phase is done only when the definition of done (section 7.5) and its own exit checks pass. Decisions marked
+**proposed** are a starting point: the user confirms or changes them in phase 2, and the outcome is recorded here.
+
+## 1. What the library guarantees
+
+1. **G1 Plain Markdown.** Documents are GFM with no extra syntax. Nothing is added to a document for the machine's sake.
+2. **G2 Full coverage.** In a structured region, every AST node maps to a schema field or yields an error with a line and
+   column. Nothing is skipped silently. The one declared exception: HTML comments (proposed, see the matrix).
+3. **G3 No text scraping.** Values come only from AST nodes. A text node or code span is compared whole (exact match or an
+   anchored pattern on its whole content), never split or searched. Text matching is allowed only to build a fix
+   suggestion, and a suggestion counts only after the edited document re-parses cleanly.
+4. **G4 Determinism.** The same bytes and schema always give the same value and the same errors, sorted by offset.
+5. **G5 Lens laws** for the edit API, proven by property tests:
+   - GetPut: writing back an unchanged value changes zero bytes.
+   - PutGet: after `set(path, v)`, reading `path` gives `v`, and every other path reads as before.
+6. **G6 Every error is actionable.** Each one has a stable code, a location, what was expected, what was found, and a
+   concrete fix when one can be computed.
+
+## 2. Packaging
+
+- One npm package (working name `typed-markdown`, CLI `tmd`; npm name availability not checked yet).
+- ESM JavaScript, JSDoc types, `.d.ts` generated with `tsc` as a dev dependency. Node 20+.
+- **Zero runtime dependencies.** The Markdown parser is bundled in.
+- Build outputs:
+  - `dist/typed-markdown.mjs`: library and parser in one file, for vendoring (feature-workflow copies this).
+  - `dist/cli.mjs`: the `tmd` CLI.
+  - `dist/index.d.ts`.
+- The agent side ships in the same package: a generic `SKILL.md`, a Claude Code plugin (skill + check hook) and
+  example schemas.
+- Consumers either import the library and pass schemas in code (a tool that owns its format, like feature-workflow)
+  or write `typed-markdown.config.js` and use the CLI (a project that owns its format).
+
+### Repository layout
+
+```
+src/
+  source.js        L0: bytes → text, BOM/line endings/suspicious characters, offset map
+  parse.js         L1: wraps the bundled parser, returns mdast with offsets
+  vendor/          parser bundle entry (built by scripts/bundle-parser.mjs)
+  schema/          L3: combinators (doc, section, heading, fields, token, …)
+  read.js          L2: region walk + consumption ledger → { value, errors }
+  diagnostics.js   L4: error objects, codes, suggestions, rendering (human + JSON)
+  print.js         canonical printer (fmt, template, example)
+  edit.js          L6: get/set as range edits, re-parse check
+  card.js          L5: format card for LLMs
+  project.js       L7: config loading, file → schema matching, cross-document refs
+  cli.js           tmd
+agent/
+  SKILL.md         generic: card → write → check → fix
+  claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd check --file)
+examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs (feature-workflow style)
+test/
+  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions)
+  laws/            property tests (7.3) and the totality fuzz
+  meta/            traceability and error-catalogue tests
+  cli/             tmd end to end
+  dist/            the built bundle in an empty directory
+  agent/           SKILL.md commands and the plugin hook
+  eval/            LLM evaluation harness (phase 7)
+  mutants.json     planted bugs and the test that must catch each
+scripts/           bundle-parser.mjs, build.mjs, mutate.mjs
+```
+
+## 3. Parser
+
+**Proposed:** `mdast-util-from-markdown` + `micromark-extension-gfm` + `mdast-util-gfm`, bundled with esbuild into the
+dist file. These are CommonMark-conformant, MIT-licensed, and give `position.start/end.offset` on every node. Do not
+write our own parser; CommonMark conformance is where most Markdown edge cases live.
+
+Spike in phase 1, before committing to it:
+
+- Offsets are exact for headings, list items, strong, inline code, paragraphs and tables, with CRLF input.
+- Table rows: GFM pads or drops cells when a row's cell count differs from the header. Confirm that the source still
+  lets us count cells, so we can raise an error instead.
+- Bundle size and the license files to ship.
+
+If the spike fails, stop and discuss alternatives (markdown-it tokens, or a different mdast builder) before going on.
+
+## 4. Public API (draft)
+
+```js
+read(source, schema, opts?)      // → { value, errors }   source: string | { path }
+check(source, schema, opts?)     // → errors
+format(source, schema)           // → string, canonical form; throws if the document has errors
+get(source, schema, path)        // → value at path, e.g. 'Acceptance criteria[AC-02].Tests'
+set(source, schema, path, value) // → { text, edits }; re-reads and verifies PutGet before returning
+template(schema)                 // → empty document with placeholders, valid apart from required-value errors
+example(schema)                  // → document built from the schema's example values; must read with zero errors
+card(schema)                     // → format card for an LLM: rules + the example
+checkProject(config, root)       // → errors across all matched files, including cross-document refs
+```
+
+**Error object:**
+
+```js
+{
+  code: 'unknown-field',                  // stable, documented in docs/errors.md
+  file: 'docs/features/x/spec.md',
+  range: { start: { line, column, offset }, end: { … } },
+  path: 'Acceptance criteria[AC-02]',     // schema path, when known
+  message: 'unknown field "Test". Did you mean "Tests"?',
+  expected: '**Tests:**', found: '**Test:**',
+  fix: { range, replacement },            // optional; always verified by re-parse
+}
+```
+
+**CLI:** `tmd check [files] [--json]`, `tmd fmt [--check] [files]`, `tmd card <file|schema>`,
+`tmd template <schema>`, `tmd example <schema>`, `tmd get <file> <path>`, `tmd set <file> <path> <json>`,
+`tmd init`. Exit codes: 0 clean, 1 document errors, 2 usage or config error.
+
+## 5. Combinators (v1, closed set)
+
+| Combinator | Matches | Value |
+|---|---|---|
+| `doc({ title, intro?, sections })` | the whole file | object |
+| `heading(depth, { … })` | one heading; children in order: `token()` then `text()` | object |
+| `section({ heading, fields?, body?, check?, example? })` | heading + content up to the next heading of the same or lower depth | object |
+| `sections({ 'Name': schema, … })` | named `##` sections, exact titles, schema order | object |
+| `repeat(section, { min?, max? })` | consecutive sections of one kind; ids unique | array (also addressable by id) |
+| `fields({ Label: schema, … })` | a bullet list of `**Label:** value` items | object keyed by label |
+| `token({ pattern?, unique? })` | exactly one inline code span | string |
+| `tokens({ min?, max? })` | code spans separated by exactly `, ` | string[] |
+| `oneOf([...])` | a token from a fixed set | string |
+| `command()`, `path({ exists?, relativeTo? })`, `paths(...)` | tokens with extra checks | string / string[] |
+| `ref(docKind, { field })` | a token that must equal an id in another document | string |
+| `text()` | inline content (a title, a short value) | `{ md, plain }` |
+| `prose()` | any block content (a free region) | `{ md }` |
+| `list(item, { min? })` | a bullet list, each item read by `item` | array |
+| `checklist(item)` | a task list (`- [ ]` / `- [x]`), item may have nested fields | array of `{ done, … }` |
+| `steps(keywords)` | paragraphs that each start with a strong keyword | `[keyword, text][]` |
+| `table({ Column: schema, … })` | a GFM table with exactly these headers | array of row objects |
+
+Modifiers: `.optional()`, `.none()` (allows `—` as an explicit empty value). Each combinator implements four
+operations from one definition: `read`, `print`, `describe` (for the card) and `locate` (for edits).
+
+## 6. Edge-case matrix (proposed decisions)
+
+Phase 2 turns every row into fixtures for both sides (7.2), and the user confirms each decision. "fix" means the error carries a computed fix.
+
+| ID | Case | Decision |
+|---|---|---|
+| M-01 | UTF-8 BOM | accept, strip; edits keep it |
+| M-02 | CRLF or mixed line endings | accept; edits use the file's dominant style |
+| M-03 | NBSP or zero-width character in a label, token or heading | error + fix |
+| M-04 | Setext heading where a structured heading is expected | error + fix (ATX) |
+| M-05 | ATX closing `#`s | accept; fmt removes |
+| M-06 | Heading inside a fence, HTML block, comment, blockquote or list | not a heading (AST); in a structured region it is an unexpected node → error |
+| M-07 | Wrong heading depth | error + fix |
+| M-08 | `` ### AC-01: Title `` (id not a code span) | error + fix |
+| M-09 | Content between the title and the first section | error unless `intro` is declared |
+| M-10 | Unknown, missing, duplicate or out-of-order `##` section | error (fix for a near-miss name) |
+| M-11 | `**Key**:`, `Key:`, `*Key:*` | error + fix to `**Key:**` |
+| M-12 | `__Key:__` | accept (same AST); fmt normalises to `**` |
+| M-13 | Label differs in case or number (`Test` / `Tests`) | error + "did you mean" |
+| M-14 | Unknown label | error; suggestion when edit distance ≤ 2 |
+| M-15 | Duplicate label | error |
+| M-16 | Fields in a different order than the schema | accept; fmt reorders |
+| M-17 | Empty value | error unless the field is optional and absent; `—` only with `.none()` |
+| M-18 | Token value with extra text around the code span | error |
+| M-19 | Empty code span | error |
+| M-20 | Token list separator other than `, `, trailing comma | error + fix |
+| M-21 | A second bullet list right after a fields list (merges into one list in CommonMark) | error that says why + fix |
+| M-22 | `*` or `+` bullet markers | accept; fmt uses `-` |
+| M-23 | Ordered list where a bullet list is expected | error |
+| M-24 | Loose vs tight list | accept |
+| M-25 | Lazy continuation line | read as the AST does; any text that ends up in a token value → error |
+| M-26 | Indented code block in a structured region | error unless `code()` is expected there |
+| M-27 | Two steps on consecutive lines (one paragraph, softbreak before a strong keyword) | error + fix (blank line) |
+| M-28 | HTML comment | accept anywhere, recorded, no value (templates use them) |
+| M-29 | Other raw HTML, footnotes, link reference definitions in a structured region | error |
+| M-30 | Table row with a different cell count than the header | error |
+| M-31 | Duplicate id in a `repeat` | error |
+| M-32 | Gaps or unsorted ids in a `repeat` | accept |
+| M-33 | Content in a free region (`prose()`) | accept anything |
+
+## 7. Tests and definition of done
+
+The tests are the specification. They are written before the code they test, and every phase's exit is a list of
+checks that each pass or fail; there is no "mostly done".
+
+### 7.1 Rules for every test
+
+1. **Expected values are written by hand** from the rule in this document (guarantees, combinators, matrix), never
+   pasted from the library's output. A fixture's expected file is written before the code that reads it exists.
+2. **A failing test is a question.** Before changing a test, show that the test is wrong (the rule says otherwise, or
+   a parser quirk reproduced in isolation). Record the reason in the commit message.
+3. **Assertions are exact.** Values are deep-equal; error lists are compared as whole lists (no missing and no extra
+   errors), not with "contains".
+4. **Every test traces to a rule:** a guarantee (G1–G6, section 1), a matrix row (M-xx), a regression (R-xx), a
+   combinator, an API function or a CLI command. The trace is in the test or fixture name.
+5. **Tests are independent and deterministic:** no shared state, no network, no clock. Random generators take a seed,
+   CI runs fixed seeds, and every failure prints the seed that reproduces it.
+
+### 7.2 Test suites
+
+| Suite | Location | What it proves |
+|---|---|---|
+| **Fixtures** | `test/fixtures/<area>/<ID>-<name>.md` + `.expected.json` | One rule each. The expected file holds either `value` (exact) or `errors`: for each error `code`, `path`, `start` and `end` line/column, and `fix.replacement` when the rule says "fix". Message text is not asserted here. |
+| **Matrix pairs** | fixtures | Every matrix row has both sides: the deviant input (error, or accepted with its exact value) and the canonical input (zero errors, same value). |
+| **Fix verification** | generated from fixtures | For every expected error with a fix: apply the fix, re-read, the error is gone and no new error appears. |
+| **Regressions** | `test/fixtures/regressions/` | R-01 `- Tests:` read as `Test`; R-02 `#` cutting a value short; R-03 headings in fences or HTML comments read as ACs; R-04 misspelt `- Depends:` dropped. Each must produce the error the rules require. |
+| **Real documents** | `samples/`, `examples/` | Each document reads with zero errors and a hand-written expected value. |
+| **Laws** | `test/laws/` | Property tests over generated documents (7.3). |
+| **Totality fuzz** | `test/laws/total.test.js` | `read` never throws on arbitrary input (random bytes, invalid UTF-8, mutated valid documents); errors are sorted by offset and every range lies inside the file. |
+| **Error catalogue** | `test/meta/errors.test.js` | Every error code raised in `src/` is documented in `docs/errors.md` with an example and appears in at least one fixture; every documented code is raised somewhere. |
+| **Traceability** | `test/meta/trace.test.js` | Every matrix row M-xx and regression R-xx has its fixtures; every fixture names an existing row. |
+| **CLI** | `test/cli/` | Spawns `tmd`: exact exit codes, exact `--json` output, human output has `file:line:column` for every error. |
+| **Package** | `test/dist/` | Copies `dist/typed-markdown.mjs` into an empty temp directory with no `node_modules`, imports it, and runs the fixture suite against it. `package.json` has no `dependencies`. |
+| **Agent side** | `test/agent/` | Every `tmd` command named in `SKILL.md` exists; the hook script, fed a recorded PostToolUse payload, runs the check only for matched files and reports errors in the hook's output format. |
+| **Mutation** | `test/mutants.json` + `scripts/mutate.mjs` (7.4) | The suites catch real bugs. |
+
+### 7.3 Laws (property tests)
+
+The generator builds random valid documents and values for a schema, and must reach every combinator and every
+"accept" variant in the matrix (BOM, CRLF, `*`/`+` markers, `__` strong, closing `#`s, loose lists, HTML comments,
+non-ASCII text). A meta-test fails if a generated corpus misses any of them, so no law can pass vacuously.
+
+| Law | Statement |
+|---|---|
+| L1 GetPut | `set(doc, p, get(doc, p))` changes zero bytes, for every path `p`. |
+| L2 PutGet | after `set(doc, p, v)`, `get(p)` equals `v` and every other path reads as before. |
+| L3 Locality | bytes outside the node range that `set` replaced are identical, including line endings. |
+| L4 Coverage | inserting a random block or inline node into a structured region of a valid document gives at least one error whose range covers the inserted node. This is guarantee G2 as a property. |
+| L5 Format idempotent | `format(format(d)) === format(d)`. |
+| L6 Format preserves value | `read(format(d)).value` deep-equals `read(d).value`. |
+| L7 Line-ending invariance | the LF and CRLF versions of a document read to the same value and the same error codes and lines. |
+| L8 Determinism | reading the same input twice gives deep-equal results. |
+| L9 Example and template | `example(s)` reads with zero errors; `template(s)` gives only required-value errors, for every example schema. |
+
+Each law runs at least 1000 generated documents per CI run with fixed seeds, plus a run with a fresh seed that is
+printed.
+
+### 7.4 Mutation check
+
+- `test/mutants.json` lists planted bugs: file, the exact text to replace, the replacement, and the test expected to
+  fail. `scripts/mutate.mjs` applies each one, runs the suite, checks that the named test fails, and restores the
+  file. It runs in CI.
+- Every module with logic (`source`, `read`, each combinator, `diagnostics`, `print`, `edit`, `project`, `cli`) has
+  mutants from each class that its code contains: an operator or boundary, a return forced to a constant or empty, a
+  deleted statement or call, a condition forced to true or false.
+- A mutant that survives is a gap: add the test that kills it, or record in `mutants.json` why it is equivalent
+  (no behaviour can tell it apart).
+
+### 7.5 Definition of done (every phase)
+
+A phase is done when all of these hold. The phase report in the commit or PR lists each one with its result.
+
+1. `npm test` passes: every suite that exists by then, including `test/dist/` from phase 1 on.
+2. `npx tsc --noEmit` on the JSDoc types passes.
+3. `node scripts/mutate.mjs` passes: every mutant for the phase's modules is killed or documented as equivalent.
+4. Coverage from `node --test --experimental-test-coverage`: every uncovered line or branch in `src/` is listed in the
+   phase report with a reason. No unexplained gaps.
+5. Traceability and error-catalogue meta-tests pass.
+6. No test was weakened or deleted without the reason in a commit message (7.1, rule 2).
+7. The report states what is not tested and which fixtures were invented rather than taken from real documents.
+8. Decisions taken during the phase are recorded in this file.
+
+## 8. Phases
+
+Each phase lists its own exit checks on top of 7.5.
+
+### Phase 1: skeleton and parser spike
+
+- `package.json`, build scripts, `node:test`, `src/source.js`, `src/parse.js`, `test/dist/` harness,
+  `scripts/mutate.mjs`.
+- Exit:
+  - For headings, list items, strong, inline code, paragraphs, tables, HTML comments and fences, a test asserts that
+    the source slice at the node's offsets equals a hand-written string, for LF and CRLF input.
+  - A test shows whether a table row's real cell count can be recovered when it differs from the header. If it can't,
+    stop and discuss before phase 2.
+  - `parse` passes the totality fuzz (never throws).
+  - Bundle size and shipped license files recorded here.
+
+#### Phase 1 record (2026-12-08)
+
+Parser accepted: `mdast-util-from-markdown` 2.1.0, `micromark-extension-gfm` 3.0.0, `mdast-util-gfm` 3.1.0, pinned
+exactly as dev dependencies. `scripts/bundle-parser.mjs` bundles them (esbuild 0.28.2) into `src/vendor/mdast.js`,
+which is checked in, so `src/` runs with no `node_modules`.
+
+- **Bundle size:** `src/vendor/mdast.js` 250,154 bytes; `dist/typed-markdown.mjs` 250,118 bytes, 50,925 gzipped
+  (`gzip -9`). Most of it is the HTML named-entity table that CommonMark requires.
+- **Licenses:** 41 packages end up in the bundle, all MIT. Their license texts are generated into
+  `src/vendor/LICENSES.md` and copied to `dist/LICENSES.md`.
+- **Offsets:** exact for headings, list items, strong, inline code, paragraphs, tables, table rows, HTML comments and
+  fences, for LF, CRLF and BOM + CRLF input (`test/cases/parse.cases.js`). Offsets and columns count UTF-16 code
+  units.
+- **Table cell counts:** recoverable. mdast keeps a row's real cells: `| 1 |` under a two-column header gives one
+  cell, `| 1 | 2 | 3 |` gives three. M-30 can be an AST check.
+- **Totality fuzz:** `decode` + `parse` never threw on 3000 documents per run (random bytes, Markdown-heavy random
+  text, mutated `samples/`), plus a fresh seed per run; also run by hand for seeds 100–300. The fuzz also checks that
+  every position is in range, agrees with our offset map, that inline code and strong slices start and end with their
+  delimiters, and that children lie inside their parent without overlapping.
+
+Decisions taken (the fuzz found each problem; each has a test):
+
+1. **Post-parse transforms are dropped.** The only one, the GFM autolink-literal transform, rewrites text by regex
+   and creates `link` nodes without positions (`www.`). Autolink literals the tokenizer recognises still become
+   positioned links (`www.example.com`, `https://a.b/c`).
+2. **Line and column come from our own offset map** (`source.js`), not from the parser. The parser's are wrong after
+   a task checkbox followed by a line ending (`- [x]\nb`). Only offsets are taken from the parser.
+3. **A second U+FEFF.** `decode` strips the BOM; micromark then skips one more leading U+FEFF and counts offsets
+   from after it. `parse` shifts positions back onto the text.
+4. **Block ranges are normalised.** When an unclosed fence or HTML comment inside a container is closed by the end of
+   the container, micromark lets the block run into the next sibling (`1. ```\n1.` gave the first item 0..9, past
+   the second item's start at 7) or keep the next line's container prefix (`- ```\n  - c`). `parse` clamps every
+   node to its parent's end and its next sibling's start, and cuts trailing lines that hold only a container prefix
+   from block ranges. A blockquote keeps its own trailing `>` lines; inline nodes are not trimmed.
+
+Layout additions: unit tests live in `test/unit/`; suites shared by `test/unit` and `test/dist` live in
+`test/cases/`. `npm test` builds `dist/` first. `scripts/mutate.mjs` gives each mutant 60 s; a timeout (an endless
+loop) counts as caught. `dist/cli.mjs` and `dist/index.d.ts` are not built yet (phases 5 and 8).
+
+For phase 2 review (not decided): an unclosed fence or HTML comment in a structured region is probably an author
+mistake, but the AST does not mark it as unclosed. Whether to detect it, and how without scraping text, is a
+candidate matrix row.
+
+Definition of done (7.5) for phase 1:
+
+1. `npm test`: 100 tests pass, including `test/dist/` against the bundle copied into an empty directory.
+2. `npx tsc --noEmit` passes (TypeScript 7.0.2, `checkJs`, `strict`).
+3. `node scripts/mutate.mjs`: 43 mutants for `source.js` and `parse.js`, all killed except two recorded as equivalent
+   (each a guard that keeps `end >= start`; the fuzz passes with them applied for seeds 1–60).
+4. Coverage of `src/source.js` and `src/parse.js`: 100% lines, branches and functions. `src/index.js` only
+   re-exports; it runs through `test/dist/`.
+5. Traceability and error-catalogue meta-tests: not applicable yet; they start in phase 2.
+6. No test was weakened or deleted.
+7. Not tested: `scripts/bundle-parser.mjs` and `scripts/build.mjs` themselves (their output is tested through
+   `test/dist/`); line-ending invariance of whole reads (L7, phase 3). Invented inputs: every test input in phase 1
+   is invented apart from the `samples/` documents the fuzz mutates.
+8. Decisions above. The npm name `typed-markdown` is unclaimed (`npm view` gave 404 on 2026-12-08).
+
+### Phase 2: matrix and fixtures
+
+- Write every fixture from 7.2 for the matrix, the regressions and the real documents, plus the traceability and
+  catalogue meta-tests. Write `docs/errors.md` with the codes the fixtures use.
+- Exit:
+  - **The user has confirmed every matrix decision** (section 6). Rows changed in review are updated here first.
+  - Traceability meta-test passes: every M-xx and R-xx has fixtures, both sides for every row.
+  - The fixture suite runs and every fixture fails because the reader is missing, not because of a broken fixture.
+
+### Phase 3: reader
+
+- Combinators, region walk, consumption ledger, diagnostics, suggestions, cross-field `check`.
+- Exit:
+  - All fixtures, fix-verification, regression and real-document tests pass.
+  - Laws L4, L7, L8 and the totality fuzz pass for `read`.
+  - Error catalogue meta-test passes.
+
+### Phase 4: writer side
+
+- `print`, `format`, `template`, `example`, `card`, `get`, `set`, and the generator from 7.3.
+- Exit:
+  - Generator coverage meta-test passes.
+  - Laws L1–L9 all pass.
+  - `set` refuses (throws, writes nothing) when its result would not re-read cleanly; a test forces this case.
+  - `card` output for each example schema contains its example document verbatim, and that document reads with zero
+    errors.
+
+### Phase 5: project and CLI
+
+- Config loading, `match` globs, `ref()` and `path({ exists })` across documents, all `tmd` commands, `--json`.
+- Exit:
+  - CLI suite passes, including every exit code (0, 1, 2).
+  - A dangling `ref`, a missing `path`, and a file matched by two schemas each give their documented error.
+  - `tmd check` on `samples/` and `examples/` exits 0; on a copy with one planted error per code it reports exactly
+    those errors.
+
+### Phase 6: agent side and genericity
+
+- `agent/SKILL.md`, `agent/claude-plugin/`, example schemas for ADR, RFC, runbook and spec-with-ACs.
+- Exit:
+  - Agent-side suite passes.
+  - Every example schema was written with no change to `src/`. If one needed a change, it was discussed first and the
+    decision is recorded here.
+  - The plugin installs locally and, in a real Claude Code session, an edit that breaks a matched file shows the
+    check's errors to the model. Recorded as a manual check with the date.
+
+### Phase 7: LLM evaluation
+
+- Harness in `test/eval/`: for each example schema, a fixed task set ("write a spec for …", "add an AC", "change a
+  field"). The model gets the card and the task; `check` runs; errors go back; up to N rounds. N and the task set are
+  fixed before the first run.
+- Exit:
+  - `test/eval/RESULTS.md` records models, dates, task set, N, and per model and schema: first-attempt validity,
+    success within N rounds, rounds used, and the most frequent error codes. Measured numbers only.
+  - The two contested format choices (section 11) are decided from these results, and the decision is recorded.
+  - Every error code that models failed to fix within N rounds has a rewritten message, and the run is repeated for
+    those tasks.
+
+### Phase 8: release
+
+- User-facing README, `docs/errors.md`, CHANGELOG, `dist/`, version 0.1.0.
+- Exit: 7.5 passes on a clean clone; `npm pack` contents checked (only `dist/`, `agent/`, `examples/`, docs, licenses).
+  Publishing to npm needs the user's explicit approval.
+
+## 9. feature-workflow integration (separate plan, in the feature-workflow repo)
+
+Can start after phase 4 for reading and after phase 5 for checks. In short:
+
+1. Vendor `dist/typed-markdown.mjs` into `src/vendor/`.
+2. Schemas in `src/schemas.js` for spec, PLAN, tasks, progress and DESIGN.
+3. Replace `parseFrontmatter`, `sections`, `field`, `listValue`, `parseSpec`, `parsePlan`, `parseDesign` with `read`;
+   keep feature-workflow-specific rules (`hasReferences`, design tokens) in `check` or in feature-workflow.
+4. Skills call `fw card <doc>` and `fw check` instead of describing the format by hand.
+5. A PostToolUse hook runs `fw check --file` on edited docs.
+6. Templates come from `template()`, or a test checks they read cleanly; fields feature-workflow writes go through
+   `set()`.
+7. Migrate the existing docs to the new format (title from frontmatter to `#`, ids as code spans).
+
+## 10. Out of scope for v1
+
+- A general Markdown schema language beyond the combinators above.
+- An LSP server or editor extension.
+- A JSON or YAML form of schemas.
+- YAML frontmatter.
+- Runtimes other than Node.
+
+## 11. Open questions
+
+1. npm package name: `typed-markdown` was unclaimed on 2026-12-08; not reserved.
+2. ~~The parser choice~~: settled by the phase 1 spike (micromark/mdast).
+3. The two contested format choices, settled by the phase 7 evaluation.
