@@ -114,6 +114,18 @@ export function parseSuite(api, test) {
     assert.deepEqual(para.position, { start: { line: 2, column: 1, offset: 6 }, end: { line: 2, column: 2, offset: 7 } })
   })
 
+  test('parse: a task checkbox followed by CRLF gives the tree LF gives (no "\\n" text node)', () => {
+    /** @param {string} t */
+    const kids = (t) => /** @type {any} */ (ofType(api.parse(t), 'paragraph')[0]).children.map((/** @type {any} */ c) => [c.type, c.value, c.position.start.offset])
+    assert.deepEqual(kids('- [ ]\nb\n'), [['text', 'b', 6]])
+    assert.deepEqual(kids('- [ ]\r\nb\r\n'), [['text', 'b', 7]])
+    assert.deepEqual(kids('- [x] \r\n`v` x\r\n'), [['inlineCode', 'v', 8], ['text', ' x', 11]])
+    const [para] = ofType(api.parse('- [x] \r\n`v`\r\n'), 'paragraph')
+    assert.deepEqual(para.position, { start: { line: 2, column: 1, offset: 8 }, end: { line: 2, column: 4, offset: 11 } })
+    // A line ending inside the text after a CRLF that is not right after the box is left alone.
+    assert.deepEqual(kids('- [ ] a\r\nb\r\n'), [['text', 'a\r\nb', 6]])
+  })
+
   /**
    * @param {string} text
    * @param {string} type

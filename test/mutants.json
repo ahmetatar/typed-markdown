@@ -1169,6 +1169,166 @@
       "replace": "if (false) ctx.error('empty-value', 'body'",
       "test": "test/unit/read.test.js",
       "name": "a prose intro takes everything when the body is missing"
+    },
+    {
+      "id": "print-token-fence-collides",
+      "file": "src/print.js",
+      "find": "  while (runs.has(n)) n++\n",
+      "replace": "  if (runs.has(n)) n++\n",
+      "test": "test/unit/write.test.js",
+      "name": "token fences fit their value"
+    },
+    {
+      "id": "print-token-no-pad",
+      "file": "src/print.js",
+      "find": "  const pad = /^`|`$/.test(v) ||",
+      "replace": "  const pad = false ||",
+      "test": "test/unit/write.test.js",
+      "name": "token fences fit their value"
+    },
+    {
+      "id": "print-code-fence-short",
+      "file": "src/print.js",
+      "find": "n = Math.max(n, m[0].length + 1)\n  const fence",
+      "replace": "n = Math.max(n, m[0].length)\n  const fence",
+      "test": "test/unit/write.test.js",
+      "name": "API format: tasks, nested lists"
+    },
+    {
+      "id": "print-task-done-ignored",
+      "file": "src/print.js",
+      "find": "`- [${t.done ? 'x' : ' '}] `",
+      "replace": "`- [ ] `",
+      "test": "test/laws/write.test.js",
+      "name": "L6 format preserves the value"
+    },
+    {
+      "id": "print-none-not-dash",
+      "file": "src/print.js",
+      "find": "(v === null ? '—' : spanMd",
+      "replace": "(v === null ? '' : spanMd",
+      "test": "test/laws/write.test.js",
+      "name": "L5 format is idempotent"
+    },
+    {
+      "id": "print-no-verify",
+      "file": "src/print.js",
+      "find": "  if (!sameValue(r.value, want)) throw new DocumentError(`${who}",
+      "replace": "  if (false) throw new DocumentError(`${who}",
+      "test": "test/unit/write.test.js",
+      "name": "API print: refuses a value"
+    },
+    {
+      "id": "print-example-count-zero",
+      "file": "src/print.js",
+      "find": "const count = (s) => Math.min(Math.max(1, s.min ?? 0), s.max ?? Infinity)",
+      "replace": "const count = (s) => Math.min(Math.max(0, s.min ?? 0), s.max ?? Infinity)",
+      "test": "test/laws/write.test.js",
+      "name": "L9 example"
+    },
+    {
+      "id": "print-template-no-optional",
+      "file": "src/print.js",
+      "find": "optional.length ? comment(`optional fields: ${optional.join(', ')}`) : ''",
+      "replace": "''",
+      "test": "test/unit/write.test.js",
+      "name": "API template"
+    },
+    {
+      "id": "edit-eol-ignored",
+      "file": "src/edit.js",
+      "find": "const withEol = (text, eol) => (eol === '\\n' ? text : text.replace(/\\n/g, eol))",
+      "replace": "const withEol = (text, eol) => text",
+      "test": "test/laws/write.test.js",
+      "name": "L3 locality"
+    },
+    {
+      "id": "edit-edits-unsorted",
+      "file": "src/edit.js",
+      "find": "  edits.sort((a, b) => a.start - b.start || a.end - b.end)\n",
+      "replace": "\n",
+      "test": "test/laws/write.test.js",
+      "name": "L2 PutGet"
+    },
+    {
+      "id": "edit-no-readback",
+      "file": "src/edit.js",
+      "find": "  if (!sameValue(back.value, after)) throw",
+      "replace": "  if (false) throw",
+      "test": "test/unit/write.test.js",
+      "name": "API set: refuses a result that would not read cleanly"
+    },
+    {
+      "id": "edit-no-rename-pairing",
+      "file": "src/edit.js",
+      "find": "    keys = keys.map((k, j) => (!before.has(k) && units[j] && !now.has(units[j].key) ? units[j].key : k))\n",
+      "replace": "\n",
+      "test": "test/laws/write.test.js",
+      "name": "L3 locality"
+    },
+    {
+      "id": "edit-reorder-not-detected",
+      "file": "src/edit.js",
+      "find": "  if (how.ordered && order.some((j, i) => i > 0 && j < order[i - 1])) return how.whole(true)\n",
+      "replace": "\n",
+      "test": "test/unit/write.test.js",
+      "name": "entries that change order"
+    },
+    {
+      "id": "edit-comments-dropped",
+      "file": "src/edit.js",
+      "find": "      if (moved) keepsComments(o, start, end)",
+      "replace": "      if (false) keepsComments(o, start, end)",
+      "test": "test/unit/write.test.js",
+      "name": "entries that change order"
+    },
+    {
+      "id": "edit-task-box-ignored",
+      "file": "src/edit.js",
+      "find": "    replace(E, box, box + 1, b.done ? 'x' : ' ')",
+      "replace": "    replace(E, box, box + 1, ' ')",
+      "test": "test/laws/write.test.js",
+      "name": "L2 PutGet"
+    },
+    {
+      "id": "edit-format-final-newline",
+      "file": "src/edit.js",
+      "find": "withEol(blocks(out) + '\\n', o.source.eol)",
+      "replace": "withEol(blocks(out), o.source.eol)",
+      "test": "test/laws/write.test.js",
+      "name": "a document holding only values formats to print()"
+    },
+    {
+      "id": "card-fence-short",
+      "file": "src/card.js",
+      "find": "for (const m of doc.matchAll(/`+/g)) n = Math.max(n, m[0].length + 1)",
+      "replace": "for (const m of doc.matchAll(/`+/g)) n = Math.max(n, m[0].length)",
+      "test": "test/unit/write.test.js",
+      "name": "API card"
+    },
+    {
+      "id": "card-none-rule-always",
+      "file": "src/card.js",
+      "find": "...(allowsNone(schema) ? ['- Where",
+      "replace": "...(true ? ['- Where",
+      "test": "test/unit/write.test.js",
+      "name": "API card"
+    },
+    {
+      "id": "card-none-shallow",
+      "file": "src/card.js",
+      "find": "  return s.allowsNone === true || Object.values(s).some(allowsNone)",
+      "replace": "  return s.allowsNone === true",
+      "test": "test/unit/write.test.js",
+      "name": "API card"
+    },
+    {
+      "id": "card-choices-unlisted",
+      "file": "src/card.js",
+      "find": "return `one of ${s.values.map(code).join(', ')}, in backticks`",
+      "replace": "return `one of the choices, in backticks`",
+      "test": "test/unit/write.test.js",
+      "name": "API card"
     }
   ]
 }

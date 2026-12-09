@@ -11,7 +11,7 @@ export default ({ doc, sections, section, heading, repeat, fields, list, token, 
       'Stop and ask': list(text()),
       'Acceptance criteria': repeat(
         section({
-          heading: heading(3, { id: token({ pattern: /^AC-\d{2}$/ }), title: text() }),
+          heading: heading(3, { id: token({ pattern: /^AC-\d{2}$/, example: 'AC-01' }), title: text() }),
           fields: fields({
             Type: oneOf(['e2e', 'integration', 'unit', 'manual']),
             Run: command().optional(),

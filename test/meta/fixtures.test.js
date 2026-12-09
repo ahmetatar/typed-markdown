@@ -14,7 +14,7 @@ const schemaNames = readdirSync(join(FIXTURES, 'schemas')).filter((f) => f.endsW
 /**
  * Calls a schema module with stand-in combinators that record what it builds and reject anything outside the
  * closed set.
- * @param {(c: Record<string, any>) => unknown} build
+ * @param {(c: any) => unknown} build
  */
 function record(build) {
   /** @type {Set<string>} */
@@ -27,7 +27,7 @@ function record(build) {
     for (const m of MODIFIERS) node[m] = () => (node.mods.push(m), node)
     return node
   }
-  const c = new Proxy(/** @type {Record<string, any>} */ ({}), {
+  const c = new Proxy(/** @type {any} */ ({}), {
     get(_, key) {
       if (typeof key !== 'string' || !COMBINATORS.includes(key)) throw new Error(`unknown combinator ${String(key)}`)
       return make(key)

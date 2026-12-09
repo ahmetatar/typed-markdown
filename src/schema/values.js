@@ -95,15 +95,15 @@ function readToken(ctx, span, path) {
 const tokenProps = { tokenLike: true, readSpan: readToken }
 
 /**
- * One inline code span. `pattern` is compared with the whole value.
- * @param {{ pattern?: RegExp, unique?: boolean }} [opts]
+ * One inline code span. `pattern` is compared with the whole value. `example` is used by example() and card().
+ * @param {{ pattern?: RegExp, unique?: boolean, example?: string }} [opts]
  */
 export function token(opts = {}) {
-  return make('token', { ...tokenProps, pattern: expectPattern(opts.pattern, 'token'), unique: opts.unique === true })
+  return make('token', { ...tokenProps, pattern: expectPattern(opts.pattern, 'token'), unique: opts.unique === true, example: opts.example })
 }
 
 /**
- * A token from a fixed set.
+ * A token from a fixed set. Its example is the first value.
  * @param {string[]} values
  */
 export function oneOf(values) {
@@ -113,27 +113,30 @@ export function oneOf(values) {
   return make('oneOf', { ...tokenProps, values: [...values] })
 }
 
-/** A token holding a shell command. */
-export function command() {
-  return make('command', { ...tokenProps })
+/**
+ * A token holding a shell command.
+ * @param {{ example?: string }} [opts]
+ */
+export function command(opts = {}) {
+  return make('command', { ...tokenProps, example: opts.example })
 }
 
 /**
  * A token holding a file path. `exists` and `relativeTo` are checked by the project layer (phase 5).
- * @param {{ exists?: boolean, relativeTo?: string }} [opts]
+ * @param {{ exists?: boolean, relativeTo?: string, example?: string }} [opts]
  */
 export function path(opts = {}) {
-  return make('path', { ...tokenProps, exists: opts.exists === true, relativeTo: opts.relativeTo })
+  return make('path', { ...tokenProps, exists: opts.exists === true, relativeTo: opts.relativeTo, example: opts.example })
 }
 
 /**
  * A token that must equal an id in another document. The cross-document check is the project layer's (phase 5).
  * @param {string} docKind
- * @param {{ field?: string }} [opts]
+ * @param {{ field?: string, example?: string }} [opts]
  */
 export function ref(docKind, opts = {}) {
   if (typeof docKind !== 'string' || docKind === '') throw new TypeError('ref: expected a document kind')
-  return make('ref', { ...tokenProps, docKind, field: opts.field })
+  return make('ref', { ...tokenProps, docKind, field: opts.field, example: opts.example })
 }
 
 /**
@@ -223,7 +226,7 @@ export function expectCount(n, where) {
 
 /**
  * Code spans separated by `, `.
- * @param {{ min?: number, max?: number, pattern?: RegExp }} [opts]
+ * @param {{ min?: number, max?: number, pattern?: RegExp, example?: string[] }} [opts]
  */
 export function tokens(opts = {}) {
   return make('tokens', {
@@ -231,12 +234,13 @@ export function tokens(opts = {}) {
     min: expectCount(opts.min, 'tokens'),
     max: expectCount(opts.max, 'tokens'),
     pattern: expectPattern(opts.pattern, 'tokens'),
+    example: opts.example,
   })
 }
 
 /**
  * Several file paths.
- * @param {{ exists?: boolean, relativeTo?: string, min?: number, max?: number }} [opts]
+ * @param {{ exists?: boolean, relativeTo?: string, min?: number, max?: number, example?: string[] }} [opts]
  */
 export function paths(opts = {}) {
   return make('paths', {
@@ -245,6 +249,7 @@ export function paths(opts = {}) {
     max: expectCount(opts.max, 'paths'),
     exists: opts.exists === true,
     relativeTo: opts.relativeTo,
+    example: opts.example,
   })
 }
 
@@ -270,11 +275,12 @@ function readText(ctx, span, path) {
 }
 
 /**
- * Inline content (a title, a short value). As a region (a document's intro) it is exactly one paragraph.
- * @param {{ pattern?: RegExp }} [opts]
+ * Inline content (a title, a short value). As a region (a document's intro) it is exactly one paragraph. `example`
+ * is Markdown.
+ * @param {{ pattern?: RegExp, example?: string }} [opts]
  */
 export function text(opts = {}) {
-  return make('text', { readSpan: readText, readRegion: readTextRegion, pattern: expectPattern(opts.pattern, 'text') })
+  return make('text', { readSpan: readText, readRegion: readTextRegion, pattern: expectPattern(opts.pattern, 'text'), example: opts.example })
 }
 
 /**

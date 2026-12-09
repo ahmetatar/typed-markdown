@@ -7,7 +7,7 @@ export default ({ doc, sections, section, heading, repeat, fields, token, tokens
       Intent: prose(),
       Features: repeat(
         section({
-          heading: heading(3, { id: token({ pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/ }), title: text() }),
+          heading: heading(3, { id: token({ pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/, example: 'orders' }), title: text() }),
           fields: fields({ Depends: tokens().optional() }).optional(),
           body: prose(),
         }),

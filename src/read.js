@@ -511,7 +511,7 @@ export function readWithRegions(input, schema, opts = {}) {
       found: 'U+FFFD',
     })
   }
-  return { result: { value, errors: sortErrors(ctx.errors) }, regions: ctx.regions, source }
+  return { result: { value, errors: sortErrors(ctx.errors) }, regions: ctx.regions, source, tree, ctx }
 }
 
 /**

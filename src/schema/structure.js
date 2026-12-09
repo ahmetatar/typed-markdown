@@ -153,11 +153,7 @@ function readSectionBody(ctx, h, head, nodes, parent) {
   const end = endOfNodes(nodes, endOf(h))
   const region = ctx.region(parent, path, startOf(h), end)
   checkDepth(ctx, h, this.heading.depth, path)
-  let k = 0
-  while (k < nodes.length && isComment(ctx, nodes[k])) k++
-  const hasList = this.fields && nodes[k]?.type === 'list'
-  const fieldNodes = hasList ? nodes.slice(0, k + 1) : []
-  const bodyNodes = hasList ? nodes.slice(k + 1) : nodes
+  const { hasList, fieldNodes, bodyNodes } = splitEntry.call(this, ctx, nodes)
   /** @type {Record<string, any>} */
   const value = { ...head.value }
   if (this.fields && (hasList || !this.fields.isOptional)) {
@@ -186,6 +182,20 @@ function readSectionBody(ctx, h, head, nodes, parent) {
     }
   }
   return value
+}
+
+/**
+ * Splits a section's content: the comments before a fields list and the list (when the schema has fields and the
+ * first block after them is a list), then the body. Shared by the reader and the writer.
+ * @this {any}  a section() schema
+ * @param {Context} ctx
+ * @param {Block[]} nodes
+ */
+export function splitEntry(ctx, nodes) {
+  let k = 0
+  while (k < nodes.length && isComment(ctx, nodes[k])) k++
+  const hasList = this.fields && nodes[k]?.type === 'list'
+  return { hasList: Boolean(hasList), fieldNodes: hasList ? nodes.slice(0, k + 1) : [], bodyNodes: hasList ? nodes.slice(k + 1) : nodes }
 }
 
 /** @param {any} body */
@@ -222,19 +232,9 @@ export function section(spec) {
  */
 function readRepeat(ctx, nodes, region) {
   const sec = this.section
-  const depth = sec.heading.depth
-  /** @param {Block} n */
-  const isEntry = (n) => n.type === 'heading' && (n.depth === depth || sec.heading.claims(ctx, n))
-  const first = nodes.findIndex(isEntry)
-  const lead = first < 0 ? nodes : nodes.slice(0, first)
+  const { lead, groups } = groupEntries.call(this, ctx, nodes)
   const led = new Ledger(ctx, region)
   led.close(led.sift(lead))
-  /** @type {{ h: Heading, nodes: Block[] }[]} */
-  const groups = []
-  for (const n of first < 0 ? [] : nodes.slice(first)) {
-    if (isEntry(n)) groups.push({ h: /** @type {Heading} */ (n), nodes: [] })
-    else groups[groups.length - 1].nodes.push(n)
-  }
   /** @type {any[]} */
   const out = []
   /** @type {Set<string>} */
@@ -253,6 +253,29 @@ function readRepeat(ctx, nodes, region) {
   const extra = this.max !== undefined && n > this.max ? groups[this.max].h : undefined
   checkCount(ctx, region, n, this, 'entry', extra ? [startOf(extra), endOf(extra)] : [region.end, region.end])
   return out
+}
+
+/**
+ * Splits a repeat's region at its entry headings: what comes before the first entry, then one group per entry.
+ * Shared by the reader and the writer.
+ * @this {any}  a repeat() schema
+ * @param {Context} ctx
+ * @param {Block[]} nodes
+ */
+export function groupEntries(ctx, nodes) {
+  const sec = this.section
+  const depth = sec.heading.depth
+  /** @param {Block} n */
+  const isEntry = (n) => n.type === 'heading' && (n.depth === depth || sec.heading.claims(ctx, n))
+  const first = nodes.findIndex(isEntry)
+  const lead = first < 0 ? nodes : nodes.slice(0, first)
+  /** @type {{ h: Heading, nodes: Block[] }[]} */
+  const groups = []
+  for (const n of first < 0 ? [] : nodes.slice(first)) {
+    if (isEntry(n)) groups.push({ h: /** @type {Heading} */ (n), nodes: [] })
+    else groups[groups.length - 1].nodes.push(n)
+  }
+  return { lead, groups }
 }
 
 /**
@@ -298,7 +321,7 @@ export function sections(map) {
  * @param {Block[]} nodes
  * @param {Map<string, any>} named
  */
-function splitSections(ctx, nodes, named) {
+export function splitSections(ctx, nodes, named) {
   /** @type {Block[]} */
   const zone = []
   /** @type {{ h: Heading, name: string, nodes: Block[] }[]} */
@@ -423,26 +446,13 @@ function readDoc(ctx, tree, root) {
     ctx.error('missing-section', 'title', 0, 0, 'the document starts with its "# Title" heading', { expected: '# Title' })
   }
   led.close(led.sift(lead))
-  let rest = kids.slice(i)
-
   // What comes before the first section or entry: the intro, if the schema has one.
   const body = this.body
   const blockBody = body && body.kind !== 'repeat'
-  let zone
-  /** @type {{ h: Heading, name: string, nodes: Block[] }[]} */
-  let groups = []
-  if (this.sections) {
-    ;({ zone, groups } = splitSections(ctx, rest, new Map(this.sections.entries)))
-    rest = []
-  } else if (blockBody) {
-    zone = rest
-    rest = []
-  } else {
-    const first = rest.findIndex((n) => n.type === 'heading')
-    zone = first < 0 ? rest : rest.slice(0, first)
-    rest = first < 0 ? [] : rest.slice(first)
-  }
-  const after = readIntro.call(this, ctx, zone, root, value, titleEnd)
+  const split = splitDoc.call(this, ctx, kids.slice(i))
+  const groups = split.groups
+  let rest = split.rest
+  const after = readIntro.call(this, ctx, split.zone, root, value, titleEnd)
   if (blockBody) rest = after
   else led.close(led.sift(after))
   // After the zone: an unclosed fence or comment in it swallows the sections, which are then not reported missing.
@@ -493,15 +503,7 @@ function readTitle(ctx, t, value) {
 function readIntro(ctx, zone, root, value, titleEnd) {
   const intro = this.intro
   if (!intro) return zone
-  let taken = zone
-  if (intro.kind === 'text') {
-    let k = 0
-    while (k < zone.length && isComment(ctx, zone[k])) k++
-    taken = zone[k]?.type === 'paragraph' ? zone.slice(0, k + 1) : []
-  } else if (this.body && this.body.kind !== 'repeat') {
-    const k = zone.findIndex((n) => n.type !== 'paragraph' && !isComment(ctx, n))
-    taken = k < 0 ? zone : zone.slice(0, k)
-  }
+  const taken = introNodes.call(this, ctx, zone)
   const end = endOfNodes(taken, titleEnd)
   const region = ctx.region(root, 'intro', taken.length ? startOf(taken[0]) : end, end)
   const v = taken.length ? intro.readRegion(ctx, taken, region) : ABSENT
@@ -511,6 +513,43 @@ function readIntro(ctx, zone, root, value, titleEnd) {
     value.intro = v
   }
   return zone.slice(taken.length)
+}
+
+/**
+ * Splits what follows the title: the zone before the first section or entry, the named sections' groups, and the
+ * nodes of a repeat body. A block body takes the whole zone (minus the intro). Shared by the reader and the writer.
+ * @this {any}  a doc() schema
+ * @param {Context} ctx
+ * @param {Block[]} rest
+ * @returns {{ zone: Block[], groups: { h: Heading, name: string, nodes: Block[] }[], rest: Block[] }}
+ */
+export function splitDoc(ctx, rest) {
+  if (this.sections) return { ...splitSections(ctx, rest, new Map(this.sections.entries)), rest: [] }
+  if (this.body && this.body.kind !== 'repeat') return { zone: rest, groups: [], rest: [] }
+  const first = rest.findIndex((n) => n.type === 'heading')
+  return { zone: first < 0 ? rest : rest.slice(0, first), groups: [], rest: first < 0 ? [] : rest.slice(first) }
+}
+
+/**
+ * The intro's nodes at the start of the zone: one paragraph (after comments) for text(); for prose(), the
+ * paragraphs and comments before the first other block when a block body follows, else the whole zone.
+ * @this {any}  a doc() schema
+ * @param {Context} ctx
+ * @param {Block[]} zone
+ */
+export function introNodes(ctx, zone) {
+  const intro = this.intro
+  if (!intro) return []
+  let taken = zone
+  if (intro.kind === 'text') {
+    let k = 0
+    while (k < zone.length && isComment(ctx, zone[k])) k++
+    taken = zone[k]?.type === 'paragraph' ? zone.slice(0, k + 1) : []
+  } else if (this.body && this.body.kind !== 'repeat') {
+    const k = zone.findIndex((n) => n.type !== 'paragraph' && !isComment(ctx, n))
+    taken = k < 0 ? zone : zone.slice(0, k)
+  }
+  return taken
 }
 
 /**

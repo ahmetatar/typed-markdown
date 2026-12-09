@@ -57,9 +57,12 @@ function readProse(ctx, nodes, region) {
   return { md: blockMd(ctx, startOf(nodes[0]), endOf(nodes[nodes.length - 1])) }
 }
 
-/** Any block content: a free region. */
-export function prose() {
-  return make('prose', { readRegion: readProse })
+/**
+ * Any block content: a free region. `example` is Markdown.
+ * @param {{ example?: string }} [opts]
+ */
+export function prose(opts = {}) {
+  return make('prose', { readRegion: readProse, example: opts.example })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -82,7 +85,7 @@ const PLAIN_LABEL = /^([^\s:`*_\\[][^:`*_\\[\n]{0,40}?):(?=[ \t]|$)/
  * @param {Paragraph} para
  * @returns {Label | undefined}
  */
-function parseLabel(ctx, para) {
+export function parseLabel(ctx, para) {
   const [c0, c1] = para.children // a paragraph always has content
   const rest = para.children.slice(1)
   if (c0.type === 'strong') {
@@ -577,12 +580,12 @@ function readCode(ctx, nodes, region) {
 }
 
 /**
- * One fenced code block; `lang` must match when given.
- * @param {{ lang?: string }} [opts]
+ * One fenced code block; `lang` must match when given. `example` is the code.
+ * @param {{ lang?: string, example?: string }} [opts]
  */
 export function code(opts = {}) {
   if (opts.lang !== undefined && (typeof opts.lang !== 'string' || !/^\S+$/.test(opts.lang))) {
     throw new TypeError('code: lang must be a word')
   }
-  return make('code', { lang: opts.lang, readRegion: readCode })
+  return make('code', { lang: opts.lang, example: opts.example, readRegion: readCode })
 }

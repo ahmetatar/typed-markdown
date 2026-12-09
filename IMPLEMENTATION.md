@@ -87,12 +87,13 @@ If the spike fails, stop and discuss alternatives (markdown-it tokens, or a diff
 ```js
 read(source, schema, opts?)      // → { value, errors }   source: string | Uint8Array | { path } ({ path } from phase 5)
 check(source, schema, opts?)     // → errors
+print(schema, value)             // → string, the canonical document of a value; verified by re-reading
 format(source, schema)           // → string, canonical form; throws if the document has errors
 get(source, schema, path)        // → value at path, e.g. 'Acceptance criteria[AC-02].Tests'
 set(source, schema, path, value) // → { text, edits }; re-reads and verifies PutGet before returning
 template(schema)                 // → empty document with placeholders, valid apart from required-value errors
 example(schema)                  // → document built from the schema's example values; must read with zero errors
-card(schema)                     // → format card for an LLM: rules + the example
+card(schema, { name }?)          // → format card for an LLM: rules + the example
 checkProject(config, root)       // → errors across all matched files, including cross-document refs
 ```
 
@@ -504,6 +505,92 @@ Definition of done (7.5) for phase 3:
   - `set` refuses (throws, writes nothing) when its result would not re-read cleanly; a test forces this case.
   - `card` output for each example schema contains its example document verbatim, and that document reads with zero
     errors.
+
+#### Phase 4 record (2026-12-09)
+
+**Canonical form** (approved by the user before the build). `format` normalises structure and leaves content alone:
+
+- ATX headings, one space after the hashes, no closing hashes. Labels `**Key:**` (`__` becomes `**`), one space
+  after. Bullets `-`. Tasks `[x]` lowercase.
+- Fields in schema order; `repeat` entries and list items in source order, never sorted.
+- Token lists on one line, separated by `, `. A token's fence is the shortest run of backticks not inside it,
+  padded with a space when CommonMark would otherwise strip or merge one.
+- Exactly one blank line between blocks, one final newline, no trailing spaces on structured lines. The BOM is kept;
+  the file's dominant line ending is used (M-02).
+- Structured lists are tight; steps are one paragraph each, with a blank line between them. Continuation lines are
+  indented to the content column (2 after `- `, 3 after `1. `).
+- Code fences use backticks, one more than the longest run inside, at least three; the info string is the language
+  only; the code is verbatim.
+- `text()` Markdown is kept as written (no rewrapping); `prose()` regions and comments are kept byte for byte.
+- Tables are not column-aligned: `| a | b |`, delimiter `| --- |` with the alignment colons kept. This conflicts with
+  Prettier's table alignment; a project that runs Prettier puts its typed documents in `.prettierignore`.
+
+**API decisions.**
+
+1. `print(schema, value)` is public: `example` and `format` are built on it, and it is the inverse `read` needs for
+   tests. `card` takes `{ name }` for its title. Section 4 is updated.
+2. The operations live in modules (`print.js`, `edit.js`, `card.js`) that walk the schema, not as combinator
+   methods: the combinators stay readers only, and the writer reuses the reader's split helpers
+   (`splitEntry`, `groupEntries`, `splitSections`, `splitDoc`, `introNodes`, now exported from `structure.js`) so
+   both sides see the same layout.
+3. `example` options: `token`, `command`, `path`, `ref`, `tokens`, `paths`, `text`, `prose`, `code` and `section`
+   (one value or an array) take `{ example }`. Without one, a placeholder is used (`value`, `command`,
+   `path/to/file`, `id`, `Text`, `Text.`); a token with a pattern and no example is a schema error, and so are
+   repeat examples with equal ids. A field with `.none()` and no example prints `—`.
+4. **Paths.** A key runs to the next `.` or `[`. In a repeat or checklist `[x]` is an id; in list, steps, table,
+   tokens and paths it is an index from 0. `""` is the whole document. A key the schema does not have is a
+   `TypeError`; `get` of a value that is absent gives `undefined`. `set` by index may change an item, append one
+   right after the last, or remove one; an index past that is a `TypeError`. `set` with `undefined` removes.
+5. `get`, `format` and `set` refuse a document with errors (M-35 included): they throw `DocumentError`, whose
+   `errors` lists them. `set` also throws `DocumentError` when its result would have errors or would read back as
+   a value other than the one asked for; nothing is returned then.
+6. In values given to `set` and `print`, a string stands for `{ md }` (text and prose), so `set(…, 'Goal', 'x')`
+   works; `plain` is derived on read.
+7. `set` edits: a changed value replaces only its own span, in canonical form, in the file's line ending. Removed
+   items take their lines with them; new items go after the previous kept item. An entry whose id changes in place
+   (old id gone, new id new, same position) is patched where it is, not removed and re-added. When kept entries
+   change order, the collection is rewritten in canonical form; if that would drop an HTML comment, `set` refuses.
+   A removed fields list takes the comments just before it. `set` does not call `format`.
+8. `template` writes every heading, the label of every required field, and a comment for every other region (the
+   optional fields are listed in one comment). It reads with only `empty-value`, `missing-field`,
+   `missing-section` and `item-count` errors (L9).
+9. The card has four sections: title, Structure (from the schema), Rules (four, plus the em-dash rule when some
+   field allows none), Example (the example document in a fence one longer than any backtick run in it).
+
+**Generator** (`test/laws/gen.js`). It generates a value for any schema and renders it with variants (BOM, CRLF,
+`*` and `+` bullets, `__` labels, closing hashes, loose lists, comments outside prose, non-ASCII, lazy and wrapped
+continuations, reordered fields, `~~~` fences, `[X]`, table alignment, extra blank lines, `—`). The coverage
+meta-test fails if a combinator or a variant is never used. New fixture schema `kitchen.js` covers the combinators
+and options the other fixture schemas do not use. The reader laws (L4, L7, L8) now also run on 200 generated
+documents.
+
+**Bugs the generator found.**
+
+- `parse.js`: after `- [ ]` followed by CRLF, mdast-util-gfm-task-list-item leaves a `"\n"` text node that LF input
+  does not have, so the two line endings read differently (L7). The node is dropped; test in `parse.cases.js`.
+- `set`: the continuation indent of an item was taken from the spaces after the bullet only; with a tab it was
+  wrong and the new lines left the item. It is now the CommonMark content column (tabs to stops of 4).
+
+**L4 domain.** A block put before the title (after comments that lead the file) takes the title's place: the
+reader reports the title missing at the start of the file, or the original `#` heading as a second one. The error
+is right but does not overlap the inserted block, so such spots are not counted. Fixture documents never start
+with a comment, so this case only appeared with generated documents; no previously checked spot is dropped.
+
+Definition of done (7.5) for phase 4:
+
+1. `npm test`: 814 tests pass, 0 todo, including `test/dist/` (the writer suite also runs against the bundle).
+   Laws L1–L9 pass on fixed seeds 1–4 and fresh seeds; seeds 20–75 were also run by hand with no failure.
+2. `npx tsc --noEmit` passes.
+3. `node scripts/mutate.mjs`: 166 mutants (20 new for `print.js`, `edit.js` and `card.js`), 0 survived.
+4. Coverage of `src/`: lines 99.97%, branches 99.82%, functions 100%. `print.js`, `edit.js` and `card.js` are fully
+   covered. The gaps are the three in `read.js` explained in the phase 3 record. Two unreachable branches found by
+   coverage were removed: `template`'s self-check (L9 checks it) and an array guard in path resolution.
+5. Meta-tests pass (traceability, catalogue, generator coverage).
+6. No test was weakened or deleted. Changed: L4's domain (above); the reader laws' corpus (now with generated
+   documents).
+7. Not tested: the card's wording beyond one full expected card; `set` on documents larger than the fixtures.
+   Invented: every case in `test/cases/write.cases.js` and the `kitchen` schema.
+8. Decisions above.
 
 ### Phase 5: project and CLI
 

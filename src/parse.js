@@ -51,9 +51,34 @@ export function parse(text) {
     const blocks = BLOCK_PARENTS.has(node.type)
     kids.forEach((child, i) => fix(child, i + 1 < kids.length ? Math.min(end, nextStarts[i + 1]) : end, blocks))
   }
+  crlfAfterBox(text, tree, at)
   fix(tree, text.length, false)
   if (shift) tree.position = { start: pointAt(map, 0), end: /** @type {any} */ (tree.position).end }
   return tree
+}
+
+/**
+ * mdast-util-gfm-task-list-item drops the one character after a task's checkbox. After "[ ]\r\n" (or "[ ] \r\n")
+ * that is not the whole line ending, so the paragraph starts with a text node holding "\n", where LF input has none.
+ * The LF is dropped too, so CRLF and LF input give the same tree (L7; found by the phase 4 generator).
+ * @param {string} text
+ * @param {import('mdast').Nodes} node
+ * @param {(p: import('unist').Point) => number} at
+ */
+function crlfAfterBox(text, node, at) {
+  if (node.type === 'listItem' && typeof node.checked === 'boolean' && node.children[0]?.type === 'paragraph') {
+    const para = node.children[0]
+    const head = para.children[0]
+    const p = /** @type {import('unist').Position} */ (head?.position)
+    if (head?.type === 'text' && head.value.startsWith('\n') && text[at(p.start) - 1] === '\r') {
+      head.value = head.value.slice(1)
+      p.start = { ...p.start, offset: /** @type {number} */ (p.start.offset) + 1 }
+      if (head.value === '') para.children.shift()
+      const first = para.children[0]
+      if (first) para.position = { start: { .../** @type {import('unist').Position} */ (first.position).start }, end: /** @type {import('unist').Position} */ (para.position).end }
+    }
+  }
+  if ('children' in node) for (const child of node.children) crlfAfterBox(text, child, at)
 }
 
 /**

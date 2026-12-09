@@ -19,9 +19,8 @@ export const COMBINATORS = [
 export const MODIFIERS = ['optional', 'none']
 
 /**
- * A schema module's view of the library: `export default (c) => c.doc(…)`. Typed loosely until the combinators
- * exist (phase 3); then this becomes the library's own type.
- * @typedef {Record<string, (...args: any[]) => any>} Combinators
+ * A schema module's view of the library: `export default (c) => c.doc(…)`, typed as the combinator set.
+ * @typedef {typeof import('../../src/schema/index.js')} Combinators
  *
  * @typedef {{ line: number, column: number }} LineCol
  * @typedef {{ replacement: string, start?: LineCol, end?: LineCol }} ExpectedFix
@@ -114,7 +113,7 @@ export function fixtureSuite(api, test) {
   /** @param {Fixture} f */
   const readFixture = async (f) => {
     assert.equal(typeof api.read, 'function', 'no reader')
-    const schema = (await loadSchemaModule(f.expected.schema))(api)
+    const schema = (await loadSchemaModule(f.expected.schema))(/** @type {any} */ (api))
     const text = readFileSync(f.mdPath, 'utf8')
     return { text, schema, result: api.read(text, schema) }
   }

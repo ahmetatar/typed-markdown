@@ -6,7 +6,7 @@ export default ({ doc, section, heading, repeat, fields, inline, text, oneOf }) 
     intro: text(),
     body: repeat(
       section({
-        heading: heading(2, { date: text({ pattern: /^\d{4}-\d{2}-\d{2}$/ }) }),
+        heading: heading(2, { date: text({ pattern: /^\d{4}-\d{2}-\d{2}$/, example: '2026-12-08' }) }),
         fields: fields({
           Did: text(),
           State: inline({ status: oneOf(['in-progress', 'blocked', 'done']), note: text() }),
