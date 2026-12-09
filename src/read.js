@@ -28,6 +28,13 @@ import { sortErrors } from './diagnostics.js'
  * @property {number} start  offset where the content starts (after a label and its space)
  * @property {number} end
  *
+ * @typedef {object} Link  a path or ref token value, checked across files by the project layer
+ * @property {any} schema    the path(), paths(), ref() or refs() schema
+ * @property {string} value
+ * @property {number} start  offsets of the code span
+ * @property {number} end
+ * @property {string} path
+ *
  * @typedef {{ replacement: string, start?: number, end?: number }} FixAt
  * @typedef {{ fix?: FixAt, expected?: string, found?: string }} ErrorExtra
  */
@@ -55,6 +62,8 @@ export class Context {
     this.errors = []
     /** @type {Region[]} */
     this.regions = []
+    /** @type {Link[]} */
+    this.links = []
     /** Runs of consecutive U+FFFD (M-35), as [start, end) offsets. */
     this.corruptRuns = runs(source.issues.map((i) => i.offset))
     /** @type {Map<number, number>} offset → code point, for M-03 */

@@ -206,7 +206,7 @@ const setProp = (key) => (v, x) => {
 }
 
 /** The id of a repeat's entry or a checklist's task: its first part. @param {any} parts @param {any} v */
-function idOf(parts, v) {
+export function idOf(parts, v) {
   const first = v?.[Object.keys(parts)[0]]
   return first !== null && typeof first === 'object' ? first.plain : first
 }
@@ -217,7 +217,7 @@ function idOf(parts, v) {
  * @param {string} path
  * @returns {Step}
  */
-function step(s, seg, path) {
+export function step(s, seg, path) {
   const bad = () => new TypeError(`path ${JSON.stringify(path)}: no ${'key' in seg ? `"${seg.key}"` : `[${seg.id}]`} here`)
   if ('key' in seg) {
     const k = seg.key
@@ -225,7 +225,7 @@ function step(s, seg, path) {
     if (s === null) return keyed(null)
     const kids = childKeys(s)
     if (kids === null) {
-      if (s.kind === 'steps' || s.kind === 'list' || s.kind === 'tokens' || s.kind === 'paths' || s.kind === 'table' || s.kind === 'repeat' || s.kind === 'checklist') throw bad()
+      if (s.kind === 'steps' || s.kind === 'list' || s.kind === 'tokens' || s.kind === 'paths' || s.kind === 'refs' || s.kind === 'table' || s.kind === 'repeat' || s.kind === 'checklist') throw bad()
       return keyed(null) // a leaf value: { md, plain }, { lang, code }
     }
     if (!(k in kids)) throw bad()
@@ -249,7 +249,7 @@ function step(s, seg, path) {
       },
     }
   }
-  const index = { list: 'item', steps: null, tokens: null, paths: null, table: 'row' }
+  const index = { list: 'item', steps: null, tokens: null, paths: null, refs: null, table: 'row' }
   if (!s || !(s.kind in index) || !/^\d+$/.test(seg.id)) throw bad()
   const i = Number(seg.id)
   const child = s.kind === 'list' ? s.item : s.kind === 'table' ? { kind: 'row', of: s } : null
@@ -271,7 +271,7 @@ function step(s, seg, path) {
  * @param {any} s
  * @returns {Record<string, any> | null}
  */
-function childKeys(s) {
+export function childKeys(s) {
   switch (s.kind) {
     case 'doc': {
       /** @type {Record<string, any>} */
@@ -302,7 +302,7 @@ function childKeys(s) {
  * @param {Segment[]} segs
  * @param {string} path
  */
-function resolve(schema, value, segs, path) {
+export function resolve(schema, value, segs, path) {
   let s = schema
   let v = value
   for (const seg of segs) {

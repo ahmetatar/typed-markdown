@@ -14,7 +14,7 @@ export const FIXTURES = join(ROOT, 'test', 'fixtures')
 /** The closed combinator set (IMPLEMENTATION.md section 5). */
 export const COMBINATORS = [
   'doc', 'heading', 'section', 'sections', 'repeat', 'fields', 'inline', 'token', 'tokens', 'oneOf', 'command',
-  'path', 'paths', 'ref', 'text', 'prose', 'list', 'checklist', 'steps', 'table', 'code',
+  'path', 'paths', 'ref', 'refs', 'text', 'prose', 'list', 'checklist', 'steps', 'table', 'code',
 ]
 export const MODIFIERS = ['optional', 'none']
 

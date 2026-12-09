@@ -1,5 +1,5 @@
 // L3: combinators for inline content: a field value, a list item, a heading part, a table cell.
-// token, tokens, oneOf, command, path, paths, ref, text, inline.
+// token, tokens, oneOf, command, path, paths, ref, refs, text, inline.
 
 import {
   ABSENT, FAIL, Ledger, afterSpace, endOf, inlineMd, join, plainOf, reportInlineComments, reportSpacing, reportSuspicious, spanOf,
@@ -50,8 +50,12 @@ function checkCode(ctx, schema, code, path) {
     })
     return FAIL
   }
+  if (LINKS.has(schema.kind)) ctx.links.push({ schema, value, start: s, end: e, path })
   return value
 }
+
+/** Token kinds the project layer checks across files: every value read is recorded on the context. */
+const LINKS = new Set(['path', 'paths', 'ref', 'refs'])
 
 /**
  * A value that should be a code span and has none. The fix wraps a single word in backticks.
@@ -96,10 +100,10 @@ const tokenProps = { tokenLike: true, readSpan: readToken }
 
 /**
  * One inline code span. `pattern` is compared with the whole value. `example` is used by example() and card().
- * @param {{ pattern?: RegExp, unique?: boolean, example?: string }} [opts]
+ * @param {{ pattern?: RegExp, example?: string }} [opts]
  */
 export function token(opts = {}) {
-  return make('token', { ...tokenProps, pattern: expectPattern(opts.pattern, 'token'), unique: opts.unique === true, example: opts.example })
+  return make('token', { ...tokenProps, pattern: expectPattern(opts.pattern, 'token'), example: opts.example })
 }
 
 /**
@@ -121,22 +125,45 @@ export function command(opts = {}) {
   return make('command', { ...tokenProps, example: opts.example })
 }
 
-/**
- * A token holding a file path. `exists` and `relativeTo` are checked by the project layer (phase 5).
- * @param {{ exists?: boolean, relativeTo?: string, example?: string }} [opts]
- */
-export function path(opts = {}) {
-  return make('path', { ...tokenProps, exists: opts.exists === true, relativeTo: opts.relativeTo, example: opts.example })
+/** @param {unknown} r @param {string} where @returns {'root' | 'file'} */
+function expectRelativeTo(r, where) {
+  if (r === undefined) return 'root'
+  if (r !== 'root' && r !== 'file') throw new TypeError(`${where}: relativeTo must be "root" or "file"`)
+  return r
 }
 
 /**
- * A token that must equal an id in another document. The cross-document check is the project layer's (phase 5).
+ * A token holding a file path. With `exists`, the project layer checks that it names a file or directory, relative to
+ * the project root (`relativeTo: 'root'`, the default) or to the document's directory (`'file'`).
+ * @param {{ exists?: boolean, relativeTo?: 'root' | 'file', example?: string }} [opts]
+ */
+export function path(opts = {}) {
+  return make('path', { ...tokenProps, exists: opts.exists === true, relativeTo: expectRelativeTo(opts.relativeTo, 'path'), example: opts.example })
+}
+
+/**
+ * The target of a ref() or refs(): a document kind of the project config, the schema path of a repeat or checklist
+ * in that kind's schema whose entry ids count (`field`; when absent the schema must have exactly one), and which
+ * documents of the kind count: all of them (`scope: 'project'`) or those in the referring document's directory.
+ * @param {unknown} docKind
+ * @param {{ field?: string, scope?: 'project' | 'directory' }} opts
+ * @param {string} where
+ */
+function target(docKind, opts, where) {
+  if (typeof docKind !== 'string' || docKind === '') throw new TypeError(`${where}: expected a document kind`)
+  if (opts.field !== undefined && (typeof opts.field !== 'string' || opts.field === '')) throw new TypeError(`${where}: field must be a schema path`)
+  const scope = opts.scope ?? 'project'
+  if (scope !== 'project' && scope !== 'directory') throw new TypeError(`${where}: scope must be "project" or "directory"`)
+  return { docKind, field: opts.field, scope }
+}
+
+/**
+ * A token that must equal an id in another document (or the same one). Checked by the project layer.
  * @param {string} docKind
- * @param {{ field?: string, example?: string }} [opts]
+ * @param {{ field?: string, scope?: 'project' | 'directory', example?: string }} [opts]
  */
 export function ref(docKind, opts = {}) {
-  if (typeof docKind !== 'string' || docKind === '') throw new TypeError('ref: expected a document kind')
-  return make('ref', { ...tokenProps, docKind, field: opts.field, example: opts.example })
+  return make('ref', { ...tokenProps, ...target(docKind, opts, 'ref'), example: opts.example })
 }
 
 /**
@@ -239,8 +266,8 @@ export function tokens(opts = {}) {
 }
 
 /**
- * Several file paths.
- * @param {{ exists?: boolean, relativeTo?: string, min?: number, max?: number, example?: string[] }} [opts]
+ * Several file paths, as path().
+ * @param {{ exists?: boolean, relativeTo?: 'root' | 'file', min?: number, max?: number, example?: string[] }} [opts]
  */
 export function paths(opts = {}) {
   return make('paths', {
@@ -248,7 +275,22 @@ export function paths(opts = {}) {
     min: expectCount(opts.min, 'paths'),
     max: expectCount(opts.max, 'paths'),
     exists: opts.exists === true,
-    relativeTo: opts.relativeTo,
+    relativeTo: expectRelativeTo(opts.relativeTo, 'paths'),
+    example: opts.example,
+  })
+}
+
+/**
+ * Several references, as ref().
+ * @param {string} docKind
+ * @param {{ field?: string, scope?: 'project' | 'directory', min?: number, max?: number, example?: string[] }} [opts]
+ */
+export function refs(docKind, opts = {}) {
+  return make('refs', {
+    readSpan: readTokens,
+    ...target(docKind, opts, 'refs'),
+    min: expectCount(opts.min, 'refs'),
+    max: expectCount(opts.max, 'refs'),
     example: opts.example,
   })
 }

@@ -314,6 +314,9 @@ export function writeSuite(api, test) {
     assert.equal(set(TASKS, tasksS, 'body[T-1].Covers[1]', 'c').text, TASKS.replace('`a`\n', '`a`, `c`\n'))
     assert.equal(set(TASKS, tasksS, 'body[T-3]', { done: false, id: 'T-3', title: 'Three' }).text, TASKS + '- [ ] `T-3` Three\n')
     assert.equal(set(TASKS, tasksS, 'body[T-1]', undefined).text, md(['# Tasks', '', '- [x] `T-2` Two', '']))
+    // tasks that change order: the list is rewritten in canonical form
+    const swapped = [...get(TASKS, tasksS, 'body')].reverse()
+    assert.equal(set(TASKS, tasksS, 'body', swapped).text, md(['# Tasks', '', '- [x] `T-2` Two', '- [ ] `T-1` One', '  - **Covers:** `a`', '']))
   })
 
   test('API set: table rows and a new section', () => {

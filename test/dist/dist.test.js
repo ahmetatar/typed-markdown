@@ -11,12 +11,15 @@ import { parseSuite } from '../cases/parse.cases.js'
 import { fixtureSuite } from '../cases/fixtures.cases.js'
 import { readSuite } from '../cases/read.cases.js'
 import { writeSuite } from '../cases/write.cases.js'
+import { cliSuite } from '../cases/cli.cases.js'
+import { spawnSync } from 'node:child_process'
 
 const root = join(import.meta.dirname, '..', '..')
 const dir = mkdtempSync(join(tmpdir(), 'tmd-dist-'))
 copyFileSync(join(root, 'dist/typed-markdown.mjs'), join(dir, 'typed-markdown.mjs'))
+copyFileSync(join(root, 'dist/cli.mjs'), join(dir, 'cli.mjs'))
 const api = await import(pathToFileURL(join(dir, 'typed-markdown.mjs')).href)
-rmSync(dir, { recursive: true })
+process.on('exit', () => rmSync(dir, { recursive: true }))
 
 test('dist: package.json has no runtime dependencies', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
@@ -31,6 +34,15 @@ test('dist: the bundle imports nothing', () => {
   assert.doesNotMatch(code, /^\s*import[\s{*'"]|\bimport\s*\(|\brequire\s*\(/m)
 })
 
+test('dist: the CLI bundle imports only node: built-ins', () => {
+  const code = readFileSync(join(root, 'dist/cli.mjs'), 'utf8').replace(/\/\*\*[\s\S]*?\*\//g, '')
+  const specifiers = [...code.matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1])
+  assert.ok(specifiers.length > 0)
+  for (const s of specifiers) assert.match(s, /^node:/, s)
+  assert.doesNotMatch(code, /\brequire\s*\(/)
+  assert.match(code, /^#!\/usr\/bin\/env node\n/)
+})
+
 test('dist: the bundle ships the third-party licenses', () => {
   assert.equal(
     readFileSync(join(root, 'dist/LICENSES.md'), 'utf8'),
@@ -43,3 +55,11 @@ parseSuite(api, (name, fn) => test(`dist ${name}`, fn))
 fixtureSuite(api, (name, opts, fn) => test(`dist ${name}`, opts, fn))
 readSuite(api, (name, fn) => test(`dist ${name}`, fn))
 writeSuite(api, (name, fn) => test(`dist ${name}`, fn))
+cliSuite(
+  async (args, cwd) => {
+    const r = spawnSync(process.execPath, [join(dir, 'cli.mjs'), ...args], { cwd, encoding: 'utf8' })
+    return { code: /** @type {number} */ (r.status), out: r.stdout, err: r.stderr }
+  },
+  api,
+  (name, fn) => test(`dist ${name}`, fn),
+)

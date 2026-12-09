@@ -1,6 +1,6 @@
 // Schema for samples/features/PLAN.md.
 /** @param {import('../../cases/fixtures.cases.js').Combinators} c */
-export default ({ doc, sections, section, heading, repeat, fields, token, tokens, text, prose }) =>
+export default ({ doc, sections, section, heading, repeat, fields, token, refs, text, prose }) =>
   doc({
     title: text(),
     sections: sections({
@@ -8,7 +8,7 @@ export default ({ doc, sections, section, heading, repeat, fields, token, tokens
       Features: repeat(
         section({
           heading: heading(3, { id: token({ pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/, example: 'orders' }), title: text() }),
-          fields: fields({ Depends: tokens().optional() }).optional(),
+          fields: fields({ Depends: refs('plan', { example: ['orders'] }).optional() }).optional(),
           body: prose(),
         }),
         { min: 1 },

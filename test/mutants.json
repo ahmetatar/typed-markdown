@@ -1329,6 +1329,342 @@
       "replace": "return `one of the choices, in backticks`",
       "test": "test/unit/write.test.js",
       "name": "API card"
+    },
+    {
+      "id": "project-glob-star-crosses",
+      "file": "src/project.js",
+      "find": "c === '*' ? '[^/]*'",
+      "replace": "c === '*' ? '.*'",
+      "test": "test/unit/project.test.js",
+      "name": "glob: * stays in a segment"
+    },
+    {
+      "id": "project-glob-doublestar-one-or-more",
+      "file": "src/project.js",
+      "find": "re += last ? '.*' : '(?:[^/]+/)*'",
+      "replace": "re += last ? '.*' : '(?:[^/]+/)+'",
+      "test": "test/unit/project.test.js",
+      "name": "glob: * stays in a segment"
+    },
+    {
+      "id": "project-glob-question-any",
+      "file": "src/project.js",
+      "find": "c === '?' ? '[^/]'",
+      "replace": "c === '?' ? '.'",
+      "test": "test/unit/project.test.js",
+      "name": "glob: * stays in a segment"
+    },
+    {
+      "id": "project-glob-no-escape",
+      "file": "src/project.js",
+      "find": ": c.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')",
+      "replace": ": c",
+      "test": "test/unit/project.test.js",
+      "name": "glob: * stays in a segment"
+    },
+    {
+      "id": "project-glob-dotdot-allowed",
+      "file": "src/project.js",
+      "find": "seg === '' || seg === '.' || seg === '..'",
+      "replace": "seg === '' || seg === '.'",
+      "test": "test/unit/project.test.js",
+      "name": "glob: absolute, empty"
+    },
+    {
+      "id": "project-list-dot-kept",
+      "file": "src/project.js",
+      "find": "if (d.name.startsWith('.') || d.name === 'node_modules') continue",
+      "replace": "if (d.name === 'node_modules') continue",
+      "test": "test/unit/project.test.js",
+      "name": "listFiles: sorted"
+    },
+    {
+      "id": "project-list-unsorted",
+      "file": "src/project.js",
+      "find": "return out.sort((a, b) => (a < b ? -1 : 1)) // paths are unique: never equal",
+      "replace": "return out",
+      "test": "test/unit/project.test.js",
+      "name": "listFiles: sorted"
+    },
+    {
+      "id": "project-ambiguous-boundary",
+      "file": "src/project.js",
+      "find": "if (kinds.length > 1) {",
+      "replace": "if (kinds.length > 2) {",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture ambiguous: checkProject"
+    },
+    {
+      "id": "project-ref-scope-ignored",
+      "file": "src/project.js",
+      "find": "(s.scope === 'project' || posix.dirname(t.file) === dir)",
+      "replace": "(true)",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture refs: checkProject"
+    },
+    {
+      "id": "project-ref-unclean-judged",
+      "file": "src/project.js",
+      "find": "if (targets.some((t) => !t.clean)) {",
+      "replace": "if (false) {",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture refs: checkProject"
+    },
+    {
+      "id": "project-ref-no-fix",
+      "file": "src/project.js",
+      "find": "      ...(near !== undefined && { fix: tokenMd(near) }),\n",
+      "replace": "",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture refs: checkProject"
+    },
+    {
+      "id": "project-ref-never-found",
+      "file": "src/project.js",
+      "find": "if (ids.has(l.value)) continue",
+      "replace": "if (false) continue",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture refs: checkProject"
+    },
+    {
+      "id": "project-ref-no-target-message",
+      "file": "src/project.js",
+      "find": "if (targets.length === 0) {",
+      "replace": "if (false) {",
+      "test": "test/unit/project.test.js",
+      "name": "files limits the errors reported"
+    },
+    {
+      "id": "project-path-exists-ignored",
+      "file": "src/project.js",
+      "find": "      if (!s.exists) continue\n",
+      "replace": "",
+      "test": "test/unit/project.test.js",
+      "name": "a path with exists is checked with the exact case"
+    },
+    {
+      "id": "project-path-relative-root",
+      "file": "src/project.js",
+      "find": "const base = s.relativeTo === 'file' ? dir : '.'",
+      "replace": "const base = '.'",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture paths: checkProject"
+    },
+    {
+      "id": "project-path-parent-inside",
+      "file": "src/project.js",
+      "find": "rel === '..' || rel.startsWith('../')",
+      "replace": "rel === '..'",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check: human output"
+    },
+    {
+      "id": "project-path-dot-missing",
+      "file": "src/project.js",
+      "find": "if (rel === '.') return true",
+      "replace": "if (rel === '.') return false",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture paths: checkProject"
+    },
+    {
+      "id": "project-path-file-as-dir",
+      "file": "src/project.js",
+      "find": "return false // a file where a directory was expected",
+      "replace": "return true",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture paths: checkProject"
+    },
+    {
+      "id": "project-path-drive-inside",
+      "file": "src/project.js",
+      "find": "l.value.startsWith('/') || /^[A-Za-z]:/.test(l.value) || ",
+      "replace": "l.value.startsWith('/') || ",
+      "test": "test/unit/project.test.js",
+      "name": "windows drive paths"
+    },
+    {
+      "id": "project-config-unknown-kind",
+      "file": "src/project.js",
+      "find": "if (!t) throw new ConfigError(",
+      "replace": "if (false) throw new ConfigError(",
+      "test": "test/unit/project.test.js",
+      "name": "config: invalid configs"
+    },
+    {
+      "id": "project-config-several-allowed",
+      "file": "src/project.js",
+      "find": "if (found.length !== 1) {",
+      "replace": "if (found.length === 0) {",
+      "test": "test/unit/project.test.js",
+      "name": "config: invalid configs"
+    },
+    {
+      "id": "project-files-not-limited",
+      "file": "src/project.js",
+      "find": "docs.filter((d) => !only || only.has(d.file))",
+      "replace": "docs.filter((d) => true)",
+      "test": "test/unit/project.test.js",
+      "name": "files limits the errors reported"
+    },
+    {
+      "id": "project-findconfig-no-walk",
+      "file": "src/project.js",
+      "find": "    d = dirname(d)\n",
+      "replace": "    return undefined\n",
+      "test": "test/unit/project.test.js",
+      "name": "findConfig: the nearest config"
+    },
+    {
+      "id": "project-load-nodefault",
+      "file": "src/project.js",
+      "find": "if (!('default' in mod)) throw",
+      "replace": "if (false) throw",
+      "test": "test/unit/project.test.js",
+      "name": "loadConfig: the root is the config directory"
+    },
+    {
+      "id": "values-links-not-recorded",
+      "file": "src/schema/values.js",
+      "find": "if (LINKS.has(schema.kind)) ctx.links.push(",
+      "replace": "if (false) ctx.links.push(",
+      "test": "test/unit/project.test.js",
+      "name": "project fixture refs: checkProject"
+    },
+    {
+      "id": "cli-check-exit-zero",
+      "file": "src/cli.js",
+      "find": "  return errors.length > 0 ? 1 : 0\n",
+      "replace": "  return 0\n",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check --json: project refs"
+    },
+    {
+      "id": "cli-usage-exit-one",
+      "file": "src/cli.js",
+      "find": "      io.err(`tmd: ${e.message}\\n`)\n      return 2\n",
+      "replace": "      io.err(`tmd: ${e.message}\\n`)\n      return 1\n",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI usage: --help"
+    },
+    {
+      "id": "cli-internal-exit-one",
+      "file": "src/cli.js",
+      "find": "// a bug; 1 would read as document errors\n    return 2",
+      "replace": "// a bug; 1 would read as document errors\n    return 1",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI internal error"
+    },
+    {
+      "id": "cli-fmt-check-writes",
+      "file": "src/cli.js",
+      "find": "if (!a.check) writeFileSync(abs, out)",
+      "replace": "writeFileSync(abs, out)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI fmt --check"
+    },
+    {
+      "id": "cli-fmt-check-exit-zero",
+      "file": "src/cli.js",
+      "find": "(a.check && changed.length > 0)",
+      "replace": "(false)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI fmt --check"
+    },
+    {
+      "id": "cli-fmt-formats-bad-file",
+      "file": "src/cli.js",
+      "find": "      errors.push(...r.errors)\n      continue\n",
+      "replace": "      errors.push(...r.errors)\n",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI fmt: a file with errors is left alone"
+    },
+    {
+      "id": "cli-dir-selects-all",
+      "file": "src/cli.js",
+      "find": "if (rel === '' || f.file.startsWith(rel + '/')) picked.add(f.file)",
+      "replace": "picked.add(f.file)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check: file and directory arguments"
+    },
+    {
+      "id": "cli-unmatched-file-accepted",
+      "file": "src/cli.js",
+      "find": "if (!o.files.some((f) => f.file === rel)) throw",
+      "replace": "if (false) throw",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check: an explicit file no kind matches"
+    },
+    {
+      "id": "cli-parent-inside",
+      "file": "src/cli.js",
+      "find": "rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)",
+      "replace": "isAbsolute(rel)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check: an explicit file no kind matches"
+    },
+    {
+      "id": "cli-get-prints-undefined",
+      "file": "src/cli.js",
+      "find": "if (v !== undefined) io.out(",
+      "replace": "io.out(",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI get:"
+    },
+    {
+      "id": "cli-set-no-write",
+      "file": "src/cli.js",
+      "find": "    writeFileSync(abs, text)\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI set:"
+    },
+    {
+      "id": "cli-init-overwrites",
+      "file": "src/cli.js",
+      "find": "  if (existsSync(file)) throw new UsageError(`${CONFIG_NAME} already exists`)\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI init:"
+    },
+    {
+      "id": "cli-json-not-printed",
+      "file": "src/cli.js",
+      "find": "if (a.json) io.out(",
+      "replace": "if (false) io.out(",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check --json: the whole error object"
+    },
+    {
+      "id": "cli-json-option-anywhere",
+      "file": "src/cli.js",
+      "find": "if (a.json && !allowed.includes('json'))",
+      "replace": "if (false)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI usage: --help"
+    },
+    {
+      "id": "cli-count-plural",
+      "file": "src/cli.js",
+      "find": "${errors.length === 1 ? '' : 's'}",
+      "replace": "s",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI check: human output"
+    },
+    {
+      "id": "cli-card-kind-ignored",
+      "file": "src/cli.js",
+      "find": "let kind = o.project.kind(arg)",
+      "replace": "let kind = undefined",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI card, template, example"
+    },
+    {
+      "id": "cli-unmatched-single-file",
+      "file": "src/cli.js",
+      "find": "if (!f) throw new UsageError",
+      "replace": "if (false) throw new UsageError",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI card, template, example"
     }
   ]
 }

@@ -1,0 +1,118 @@
+{
+  "file": "samples/features/orders/spec.md",
+  "side": "canonical",
+  "schema": "spec",
+  "value": {
+    "title": {
+      "md": "Look up an order",
+      "plain": "Look up an order"
+    },
+    "Goal": {
+      "md": "Clients read an order by its id. The plan's scope: GET /orders/:id returns the order, 404 for an unknown id."
+    },
+    "Scope": {
+      "In": {
+        "md": "GET /orders/:id for the orders the API starts with.",
+        "plain": "GET /orders/:id for the orders the API starts with."
+      },
+      "Out": {
+        "md": "listing or searching orders, creating orders (feature `create-order`).",
+        "plain": "listing or searching orders, creating orders (feature create-order)."
+      }
+    },
+    "Contracts": [
+      {
+        "md": "`GET /orders/:id` for a known id → 200, `{ \"id\": \"<id>\", \"status\": \"<status>\", \"total\": <total> }`.",
+        "plain": "GET /orders/:id for a known id → 200, { \"id\": \"<id>\", \"status\": \"<status>\", \"total\": <total> }."
+      },
+      {
+        "md": "`GET /orders/:id` for an unknown id → 404, `{ \"error\": \"order not found\" }`.",
+        "plain": "GET /orders/:id for an unknown id → 404, { \"error\": \"order not found\" }."
+      }
+    ],
+    "Edge cases and errors": [
+      {
+        "md": "An id with no order behind it: 404, same error.",
+        "plain": "An id with no order behind it: 404, same error."
+      }
+    ],
+    "Stop and ask": [
+      {
+        "md": "Orders need an owner check before they are shown (that needs accounts: a question for the human).",
+        "plain": "Orders need an owner check before they are shown (that needs accounts: a question for the human)."
+      }
+    ],
+    "Acceptance criteria": [
+      {
+        "id": "AC-01",
+        "title": {
+          "md": "A known order is returned",
+          "plain": "A known order is returned"
+        },
+        "Type": "integration",
+        "Run": "node --test",
+        "Tests": [
+          "tests/orders/get.test.js"
+        ],
+        "body": [
+          [
+            "Given",
+            {
+              "md": "the API starts with the order \"o-1\"",
+              "plain": "the API starts with the order \"o-1\""
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "a client sends GET /orders/o-1",
+              "plain": "a client sends GET /orders/o-1"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "the response is 200 with that order",
+              "plain": "the response is 200 with that order"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "AC-02",
+        "title": {
+          "md": "An unknown id gives 404",
+          "plain": "An unknown id gives 404"
+        },
+        "Type": "integration",
+        "Run": "node --test",
+        "Tests": [
+          "tests/orders/not-found.test.js"
+        ],
+        "body": [
+          [
+            "Given",
+            {
+              "md": "the API has no order \"o-404\"",
+              "plain": "the API has no order \"o-404\""
+            }
+          ],
+          [
+            "When",
+            {
+              "md": "a client sends GET /orders/o-404",
+              "plain": "a client sends GET /orders/o-404"
+            }
+          ],
+          [
+            "Then",
+            {
+              "md": "the response is 404 with { \"error\": \"order not found\" }",
+              "plain": "the response is 404 with { \"error\": \"order not found\" }"
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

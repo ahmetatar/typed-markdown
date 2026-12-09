@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+// The tmd executable: runs the CLI on this process's arguments and sets its exit code.
+import { run } from './cli.js'
+
+process.exitCode = await run(process.argv.slice(2), {
+  cwd: process.cwd(),
+  out: (s) => process.stdout.write(s),
+  err: (s) => process.stderr.write(s),
+})

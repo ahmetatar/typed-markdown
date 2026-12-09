@@ -18,3 +18,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The combinators `doc`, `sections`, `section`, `heading`, `repeat`, `fields`, `inline`, `token`, `tokens`,
   `oneOf`, `command`, `path`, `paths`, `ref`, `text`, `prose`, `list`, `checklist`, `steps`, `table`, `code`, with
   `.optional()` and `.none()`.
+- `refs`: several references, as `ref`. `ref` and `refs` take `field` and `scope`; `path` and `paths` take
+  `relativeTo: 'root' | 'file'`.
+- Project layer (`typed-markdown/project`): `typed-markdown.config.js` with document kinds and `match` globs,
+  `checkProject` with the cross-document checks `dangling-ref`, `missing-path` and `ambiguous-match`.
+- `tmd` CLI: `check`, `fmt`, `card`, `template`, `example`, `get`, `set`, `init`; `dist/cli.mjs`.
+
+### Removed
+
+- `token({ unique })`: it was accepted but never checked, and no document needed it.

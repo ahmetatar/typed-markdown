@@ -26,8 +26,12 @@
   "engines": {
     "node": ">=20"
   },
+  "bin": {
+    "tmd": "./src/bin.js"
+  },
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./project": "./src/project.js"
   },
   "scripts": {
     "bundle-parser": "node scripts/bundle-parser.mjs",

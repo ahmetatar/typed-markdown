@@ -1,0 +1,10 @@
+{
+  "errors": [
+    { "file": "PLAN.md", "code": "dangling-ref", "path": "Features[orders].Depends", "start": { "line": 7, "column": 16 }, "end": { "line": 7, "column": 29 }, "fix": { "replacement": "`create-order`" } },
+    { "file": "PLAN.md", "code": "dangling-ref", "path": "Features[orders].Depends", "start": { "line": 7, "column": 31 }, "end": { "line": 7, "column": 40 } },
+    { "file": "alpha/tasks.md", "code": "dangling-ref", "path": "body[T-01].Covers", "start": { "line": 4, "column": 26 }, "end": { "line": 4, "column": 33 }, "fix": { "replacement": "`AC-01`" } },
+    { "file": "alpha/tasks.md", "code": "dangling-ref", "path": "body[T-02].Feature", "start": { "line": 8, "column": 18 }, "end": { "line": 8, "column": 28 } },
+    { "file": "beta/tasks.md", "code": "dangling-ref", "path": "body[T-01].Covers", "start": { "line": 4, "column": 17 }, "end": { "line": 4, "column": 24 } },
+    { "file": "gamma/spec.md", "code": "duplicate-id", "path": "Acceptance criteria[AC-01]", "start": { "line": 7, "column": 5 }, "end": { "line": 7, "column": 12 } }
+  ]
+}

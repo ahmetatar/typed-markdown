@@ -1,0 +1,9 @@
+{
+  "errors": [
+    { "file": "docs/guide/bad.md", "code": "missing-path", "path": "Links.Home", "start": { "line": 5, "column": 13 }, "end": { "line": 5, "column": 25 } },
+    { "file": "docs/guide/bad.md", "code": "missing-path", "path": "Links.Files", "start": { "line": 7, "column": 28 }, "end": { "line": 7, "column": 43 } },
+    { "file": "docs/guide/bad.md", "code": "missing-path", "path": "Links.Files", "start": { "line": 7, "column": 45 }, "end": { "line": 7, "column": 57 } },
+    { "file": "docs/guide/more.md", "code": "missing-path", "path": "Links.Home", "start": { "line": 5, "column": 13 }, "end": { "line": 5, "column": 27 } },
+    { "file": "docs/guide/more.md", "code": "missing-path", "path": "Links.Near", "start": { "line": 6, "column": 13 }, "end": { "line": 6, "column": 26 } }
+  ]
+}

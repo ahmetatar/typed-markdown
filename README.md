@@ -3,8 +3,8 @@
 Working name. A small library for Markdown documents that humans and LLMs write and read as plain Markdown, and that
 code reads deterministically against a schema: nothing in a structured part is silently dropped or misread.
 
-Status: phases 1 to 3 of [IMPLEMENTATION.md](IMPLEMENTATION.md) done (source layer, parser, confirmed edge-case
-matrix and its fixtures, the reader: `read`, `check` and the combinators); no writer side yet. Findings with sources: [RESEARCH.md](RESEARCH.md).
+Status: phases 1 to 5 of [IMPLEMENTATION.md](IMPLEMENTATION.md) done (source layer, parser, confirmed edge-case
+matrix and its fixtures, the reader, the writer side, the project layer and the `tmd` CLI); the agent side is next. Findings with sources: [RESEARCH.md](RESEARCH.md).
 
 ## Motivation
 

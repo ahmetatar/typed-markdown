@@ -140,6 +140,7 @@ function genToken(s, r) {
     case 'paths':
       return r.pick(PATHS)
     case 'ref':
+    case 'refs':
       return r.pick(REFS)
     default:
       return r.pick(TOKENS)
@@ -170,6 +171,7 @@ export function genSpan(s, r, line) {
       return genText(r, !line)
     case 'tokens':
     case 'paths':
+    case 'refs':
       return Array.from({ length: count(s, r, 1) }, () => genToken(s, r))
     case 'inline': {
       /** @type {Record<string, any>} */
@@ -348,6 +350,7 @@ function span(R, s, v, ind, field) {
     }
     case 'tokens':
     case 'paths':
+    case 'refs':
       return v.map((/** @type {string} */ t, /** @type {number} */ k) => (k === 0 ? '' : field && maybe(R, 'wrap', 3) ? ',\n' + ind : ', ') + tok(t)).join('')
     case 'inline':
       return Object.entries(s.parts)
@@ -585,7 +588,8 @@ export function allPaths(schema, value) {
       case 'steps':
       case 'table':
       case 'tokens':
-      case 'paths': {
+      case 'paths':
+      case 'refs': {
         const child = s.kind === 'list' ? s.item : s.kind === 'table' ? { kind: 'row', of: s } : { kind: s.kind === 'steps' ? 'step' : 'item', of: s }
         v.forEach((/** @type {any} */ x, /** @type {number} */ i) => visit(`${path}[${i}]`, child, x, s))
         return out.push({ path: `${path}[${v.length}]`, s: child, v: undefined, parent: s, state: 'new' })

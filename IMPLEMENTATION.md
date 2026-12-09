@@ -28,7 +28,7 @@ Work through the phases in order. A phase is done only when the definition of do
 - **Zero runtime dependencies.** The Markdown parser is bundled in.
 - Build outputs:
   - `dist/typed-markdown.mjs`: library and parser in one file, for vendoring.
-  - `dist/cli.mjs`: the `tmd` CLI.
+  - `dist/cli.mjs`: the `tmd` CLI with the library and the project layer; it imports only `node:` built-ins.
   - `dist/index.d.ts`.
 - The agent side ships in the same package: a generic `SKILL.md`, a Claude Code plugin (skill + check hook) and
   example schemas.
@@ -48,8 +48,9 @@ src/
   print.js         canonical printer (fmt, template, example)
   edit.js          L6: get/set as range edits, re-parse check
   card.js          L5: format card for LLMs
-  project.js       L7: config loading, file → schema matching, cross-document refs
-  cli.js           tmd
+  project.js       L7: config loading, file → schema matching, cross-document refs (the only module using node:fs)
+  cli.js           tmd: run(argv, io) → exit code
+  bin.js           the executable: run() on process.argv
 agent/
   SKILL.md         generic: card → write → check → fix
   claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd check --file)
@@ -59,7 +60,8 @@ test/
                    combinators/ (C-<combinator>, rules no matrix row covers); schemas/
   laws/            property tests (7.3) and the totality fuzz
   meta/            traceability and error-catalogue tests
-  cli/             tmd end to end
+  projects/        project fixtures: <name>/typed-markdown.config.js, documents, expected.json
+  cli/             tmd end to end (spawns src/bin.js)
   dist/            the built bundle in an empty directory
   agent/           SKILL.md commands and the plugin hook
   eval/            LLM evaluation harness (phase 7)
@@ -85,7 +87,7 @@ If the spike fails, stop and discuss alternatives (markdown-it tokens, or a diff
 ## 4. Public API (draft)
 
 ```js
-read(source, schema, opts?)      // → { value, errors }   source: string | Uint8Array | { path } ({ path } from phase 5)
+read(source, schema, opts?)      // → { value, errors }   source: string | Uint8Array
 check(source, schema, opts?)     // → errors
 print(schema, value)             // → string, the canonical document of a value; verified by re-reading
 format(source, schema)           // → string, canonical form; throws if the document has errors
@@ -94,8 +96,11 @@ set(source, schema, path, value) // → { text, edits }; re-reads and verifies P
 template(schema)                 // → empty document with placeholders, valid apart from required-value errors
 example(schema)                  // → document built from the schema's example values; must read with zero errors
 card(schema, { name }?)          // → format card for an LLM: rules + the example
-checkProject(config, root)       // → errors across all matched files, including cross-document refs
+checkProject(config, root, { files }?) // → errors across all matched files, including cross-document refs
 ```
+
+The project layer is a second entry, `typed-markdown/project` (`checkProject`, `loadConfig`, `findConfig`,
+`normalizeConfig`, `projectFiles`, `listFiles`, `globToRegExp`, `ConfigError`), so the core stays free of imports.
 
 **Error object:**
 
@@ -113,7 +118,7 @@ checkProject(config, root)       // → errors across all matched files, includi
 
 **CLI:** `tmd check [files] [--json]`, `tmd fmt [--check] [files]`, `tmd card <file|schema>`,
 `tmd template <schema>`, `tmd example <schema>`, `tmd get <file> <path>`, `tmd set <file> <path> <json>`,
-`tmd init`. Exit codes: 0 clean, 1 document errors, 2 usage or config error.
+`tmd init`, and `--config <file>` for every command. Exit codes: 0 clean, 1 document errors, 2 usage or config error.
 
 ## 5. Combinators (v1, closed set)
 
@@ -125,11 +130,11 @@ checkProject(config, root)       // → errors across all matched files, includi
 | `sections({ 'Name': schema, … })` | named `##` sections, exact titles, schema order | object |
 | `repeat(section, { min?, max? })` | consecutive sections of one kind; ids unique | array (also addressable by id) |
 | `fields({ Label: schema, … })` | a bullet list of `**Label:** value` items | object keyed by label |
-| `token({ pattern?, unique? })` | exactly one inline code span | string |
+| `token({ pattern? })` | exactly one inline code span | string |
 | `tokens({ min?, max? })` | code spans separated by exactly `, ` | string[] |
 | `oneOf([...])` | a token from a fixed set | string |
-| `command()`, `path({ exists?, relativeTo? })`, `paths(...)` | tokens with extra checks | string / string[] |
-| `ref(docKind, { field })` | a token that must equal an id in another document | string |
+| `command()`, `path({ exists?, relativeTo? })`, `paths(...)` | tokens with extra checks; `relativeTo` is `'root'` (default) or `'file'` | string / string[] |
+| `ref(docKind, { field?, scope? })`, `refs(...)` | tokens that must equal an entry id in a document of another kind (or the same); `scope` is `'project'` (default) or `'directory'` | string / string[] |
 | `text()` | inline content (a title, a short value) | `{ md, plain }` |
 | `prose()` | any block content (a free region) | `{ md }` |
 | `list(item, { min? })` | a bullet list, each item read by `item` | array |
@@ -600,6 +605,83 @@ Definition of done (7.5) for phase 4:
   - A dangling `ref`, a missing `path`, and a file matched by two schemas each give their documented error.
   - `tmd check` on `samples/` and `examples/` exits 0; on a copy with one planted error per code it reports exactly
     those errors.
+
+#### Phase 5 record (2026-12-09)
+
+**Design** (approved by the user before the build).
+
+1. **Config.** `typed-markdown.config.js`; the project root is its directory, found from the working directory
+   upwards or given with `--config`. The default export is `{ kinds: { <name>: { match, schema } } }` or a function
+   that takes the combinators and returns it, so a config works with the bundled CLI and no `node_modules`. The kind
+   name is what `ref()` names. An invalid config is a `ConfigError` (exit 2).
+2. **Globs.** Our own matcher, relative to the root: `*` within a segment, `**` whole segments (none included), `?`
+   one character; no braces, no negation; `match` may be an array. An absolute glob or one with empty, `.` or `..`
+   segments is a config error. The file walk skips `node_modules` and every name that starts with `.`, and does not
+   follow symbolic links.
+3. **A file matched by two kinds** is `ambiguous-match`, a document error at the start of the file; it is not read.
+4. **`ref(kind, { field, scope })` and the new `refs()`.** The ids are those of the entries of the repeat or
+   checklist at `field` (a schema path) in the target kind's schema; without `field` the schema must have exactly
+   one at the top. `scope: 'project'` (default) counts every document of the kind, `'directory'` those in the
+   referring document's directory. A missing id is `dangling-ref`, with a fix when an id is at most two edits away.
+   A target document that does not read cleanly (or is ambiguous) makes its ids unknown, and refs into it are not
+   reported.
+5. **`path({ exists, relativeTo })`**: `'root'` (default) or `'file'`. A path that does not exist, or leaves the
+   project (absolute, a drive letter, above the root), is `missing-path`. Names are compared with their exact case,
+   so the result does not depend on the file system.
+6. **`token({ unique })` removed**: nothing used it; repeat and checklist ids are already unique (M-31).
+7. **`read({ path })` dropped**: `src/project.js` is the only module that touches the file system, and it is a
+   second entry (`typed-markdown/project`); the core bundle still imports nothing.
+8. **CLI.** `check` reads every matched file (refs need their targets) and reports those the arguments name: all by
+   default, the matched files under a directory, or a file some kind must match (else exit 2). Human output is
+   `file:line:column code message` per error and a count; `--json` prints `{ "errors": [...] }` with the library's
+   error objects. `fmt` writes in place and leaves a file with errors alone (exit 1); `--check` writes nothing and
+   exits 1 when a file would change. `card`, `template` and `example` take a kind name or a matched file. `get`
+   prints JSON, nothing for an absent value. `set` writes in place; a `DocumentError` prints its message and errors
+   and exits 1; bad JSON or a bad path exits 2. `set` and `fmt` do not run the cross-document checks. `init` writes
+   a config with one example kind and refuses to overwrite one. An unexpected exception is an internal error, exit
+   2, so it is never mistaken for document errors.
+9. **Samples.** The repository's own `typed-markdown.config.js` reads `samples/features/` with the fixture schemas.
+   `Depends` in the plan is `refs('plan')`; `Covers` in tasks is `refs('spec', { scope: 'directory' })`, so
+   `samples/features/orders/spec.md` was added (invented; consistent with the orders tasks and progress).
+   The samples name test files that do not exist, so `Tests` has no `exists` there.
+
+**Other decisions.**
+
+- `ref` and `refs` values are recorded while reading (`ctx.links`: schema, value, range, path); the project layer
+  checks them after every file is read. The reader itself stays single-file.
+- The CLI cannot remove a value with `set`: JSON has no `undefined`, and `null` is the `—` of a `.none()` field.
+- `examples/` arrives in phase 6, so the exit check "`tmd check` on `examples/` exits 0" moves to phase 6.
+- Four codes cannot be planted in the samples, whose schemas have no table, code block or section check:
+  `table-header`, `table-cells`, `code-lang`, `check-failed`. Their fixtures cover them; a test checks that every
+  documented code is planted or on this list.
+
+**Found, not fixed** (phase 1 code, outside this phase): the totality fuzz with fresh seed 1599522490 found a
+parser range bug. In `[^1]: \n\n\t> \nx\n` the footnote definition ends at offset 6 but its child, an empty
+blockquote, sits at 9..9, outside its parent. Footnotes are an error in structured regions (M-29); in a `prose()`
+region the range could matter. The fixed seeds 1–4 pass. To be decided before it is fixed (drop or clamp such
+children in `parse.js`).
+
+Definition of done (7.5) for phase 5:
+
+1. `npm test`: 939 tests, including the CLI suite three times (in-process, `src/bin.js` spawned, `dist/cli.mjs`
+   spawned alone in an empty directory). All pass on the fixed seeds; one run's fresh seed hit the parser bug above.
+2. `npx tsc --noEmit` passes.
+3. `node scripts/mutate.mjs`: 208 mutants (42 new for `project.js`, `cli.js` and the link recording in
+   `values.js`), 0 survived.
+4. Coverage of `src/`: lines 99.98%, branches 99.85%, functions 100%. `project.js` and `cli.js` are fully covered.
+   The gaps are the three in `read.js` from the phase 3 record. `bin.js` (four lines) runs only in spawned
+   processes, which coverage does not see; the spawned CLI suites exercise it. One of `edit.js`'s `whole` callbacks
+   (a checklist whose tasks change order) was reached only by some generated documents, so coverage depended on the
+   seed; a unit case now reaches it. Two unreachable branches were removed: the equal case of `listFiles`'s sort
+   (paths are unique) and the exit of `findConfig`'s endless loop.
+5. Meta-tests pass. The catalogue test also reads the project fixtures' codes and finds codes raised as
+   `report('<code>', …)`.
+6. No test was weakened or deleted. Changed: `COMBINATORS` and the generator know `refs`; the `kitchen` schema has a
+   `refs` field; the `plan` and `tasks` fixture schemas use `refs` (same values) with examples.
+7. Not tested: Windows path separators in CLI arguments; symbolic links (not followed); a config edited while one
+   process runs (the CLI loads it once). Invented: the three project fixtures, `samples/features/orders/spec.md`,
+   the planted edits and every CLI case.
+8. Decisions above.
 
 ### Phase 6: agent side and genericity
 

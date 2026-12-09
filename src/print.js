@@ -94,6 +94,7 @@ export function spanMd(schema, v, ind) {
   switch (schema.kind) {
     case 'tokens':
     case 'paths':
+    case 'refs':
       if (!Array.isArray(v)) throw new TypeError(`expected a list of tokens, got ${JSON.stringify(v)}`)
       return v.map(tokenMd).join(', ')
     case 'text':
@@ -296,6 +297,7 @@ const DEFAULTS = /** @type {Record<string, string>} */ ({
   ref: 'id',
   tokens: 'value',
   paths: 'path/to/file',
+  refs: 'id',
   text: 'Text',
 })
 
@@ -327,6 +329,7 @@ function exampleOf(s, where) {
       return s.values[0]
     case 'tokens':
     case 'paths':
+    case 'refs':
       if (s.example !== undefined) return s.example
       noPattern(s, where)
       return Array(count(s)).fill(DEFAULTS[s.kind])

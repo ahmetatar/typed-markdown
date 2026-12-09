@@ -1,0 +1,5 @@
+{
+  "errors": [
+    { "file": "docs/adr-001.md", "code": "ambiguous-match", "path": "", "start": { "line": 1, "column": 1 }, "end": { "line": 1, "column": 1 } }
+  ]
+}

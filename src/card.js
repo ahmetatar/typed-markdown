@@ -29,11 +29,13 @@ export function describeValue(s) {
     case 'path':
       return 'a file path in backticks'
     case 'ref':
-      return `the id of a ${s.docKind}, in backticks`
+      return `the id of a ${s.docKind} entry, in backticks`
     case 'tokens':
       return `values in backticks${pattern}, separated by ", "${counted(s)}`
     case 'paths':
       return `file paths in backticks, separated by ", "${counted(s)}`
+    case 'refs':
+      return `ids of ${s.docKind} entries in backticks, separated by ", "${counted(s)}`
     case 'text':
       return s.pattern ? `text${pattern}` : 'text'
     default: // inline

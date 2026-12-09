@@ -1,6 +1,6 @@
 # Error codes
 
-Every error the reader reports has one of these codes. Codes are stable; messages may be reworded. Each entry says
+Every error the reader or the project check (`checkProject`, `tmd check`) reports has one of these codes. Codes are stable; messages may be reworded. Each entry says
 when the error is raised, shows a document that raises it, and the fix when one is computed. Matrix rows (M-xx) and
 regressions (R-xx) refer to [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
@@ -411,4 +411,40 @@ An HTML comment inside a field value. (M-28)
 
 ```md
 - **Owner:** <!-- lead --> `ana`
+```
+
+## Projects
+
+These come from the project check, which reads every file a config matches. Their range is in the file named by
+`file`.
+
+### `ambiguous-match`
+
+The globs of two or more kinds in the config match the file, so it is not known which schema reads it. The file
+is not read. The range is empty at the start of the file. Fix the config: each file needs exactly one kind.
+
+```md
+# Any document matched by both "docs/*.md" (kind note) and "docs/a*.md" (kind adr)
+```
+
+### `dangling-ref`
+
+A `ref()` or `refs()` token names an id that no entry of the target kind has: in any document of that kind, or with
+`scope: 'directory'` in those in the same directory. A target document that has errors of its own is not used to
+judge: refs into it are not reported until it reads cleanly. The range is the code span.
+
+```md
+- **Covers:** `AC-01`, `AC-07`
+```
+
+Fix, when an id is at most two edits away: that id.
+
+### `missing-path`
+
+A `path()` or `paths()` token with `exists` names no file or directory, relative to the project root (or with
+`relativeTo: 'file'` to the document's directory), or it leaves the project (an absolute path or one that goes
+above the root). Names are compared with their exact case on every file system. The range is the code span.
+
+```md
+- **Tests:** `tests/orders/get.tset.js`
 ```
