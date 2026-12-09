@@ -1,104 +1,132 @@
 # typed-markdown
 
-Working name. A small library for Markdown documents that humans and LLMs write and read as plain Markdown, and that
-code reads deterministically against a schema: nothing in a structured part is silently dropped or misread.
+Plain GitHub Markdown documents, read by code against a schema, with nothing silently dropped or misread.
 
-Status: phases 1 to 5 of [IMPLEMENTATION.md](IMPLEMENTATION.md) done (source layer, parser, confirmed edge-case
-matrix and its fixtures, the reader, the writer side, the project layer and the `tmd` CLI); the agent side is next. Findings with sources: [RESEARCH.md](RESEARCH.md).
+A document stays ordinary Markdown: it renders cleanly on GitHub and in PR diffs, and humans and LLMs write it as
+they would any other. A schema says which headings, fields and lists it holds. The reader returns typed values, and
+every part of a structured region that the schema does not explain is an error with a line, a column, a stable code
+and, where one can be computed, a fix. A misspelt `- **Owners:**`, a heading inside a code fence, an id written
+without backticks: each is reported, never skipped.
 
-## Motivation
+From the same schema the library also prints a format card for an LLM, an example document, an empty template and
+the canonical form, and edits one field in place without touching the rest of the file.
 
-Tools that keep structured data (acceptance criteria, plans, dependencies) in Markdown usually read it with a loose,
-hand-rolled reader. Typical silent misreads of such a reader:
+Status: 0.x. The format and the API may still change. Node 20 or later, zero runtime dependencies.
 
-- `- Tests:` read as the `Test` field.
-- `#` cutting a frontmatter value short.
-- Headings inside code fences or HTML comments read as real headings.
-- A misspelt `- Depends:` dropped without a word.
+## A document
 
-## Approaches already tried and rejected
+```md
+# Cache
 
-Don't propose these again as they were:
+## Summary
 
-1. **`structured-docs`**: each doc as a pair of md + json files. Rejected as unclean.
-2. **`strict-docs`**: one Markdown file read strictly, checked with a parse → render → compare round trip per field
-   line. The user didn't like the method.
-3. **`markdoc-specs`**: [Markdoc](https://markdoc.dev) tags (`{% ac id type title test run %}`) validated by a schema,
-   with Markdoc 0.7.0 vendored. The user didn't like the result, and the branch was deleted (2026-12-08). A known
-   drawback: GitHub and PR diffs show the raw `{% %}` tags.
+Why we cache order lookups.
 
-## Goals
+## Details
 
-The same document should:
+- **Owner:** `ana`
+- **Tags:** `orders`, `perf`
+```
 
-1. Read and be written as plain Markdown by a human, and render cleanly on GitHub and in PR diffs.
-2. Be written correctly by an LLM, and when it is wrong, give the LLM an error it can fix by itself.
-3. Be read deterministically by code. Nothing is silently dropped or put in the wrong field.
-4. Let tools change one field without disturbing the rest of the file.
+Anything code reads as a value (an id, a choice, a path, a command, a reference) is an inline code span; titles and
+prose are text. There is no frontmatter: the title is the `#` heading.
 
-## Proposal (agreed 2026-12-08; plan in [IMPLEMENTATION.md](IMPLEMENTATION.md))
+## Command line
 
-**Core guarantee, full coverage:** inside a region the schema defines, every AST node either maps to a schema field or
-produces an error with its line number. There is no "unknown, skip it". Each of the four misreads above fails this
-rule: keys must match exactly (`Tests` → "unknown field, did you mean `Test`?"), a real AST puts fenced and commented
-headings in their own nodes, and no hand-rolled YAML reader is involved.
+```sh
+npm install --save-dev typed-markdown
+npx tmd init        # writes typed-markdown.config.js with one example kind
+npx tmd check       # checks every matched file; exit 0 clean, 1 document errors, 2 usage or config error
+```
 
-**Syntax is plain GFM** with the token rule from "Decided" below. See [samples/features/](samples/features/) for the
-format and [IMPLEMENTATION.md](IMPLEMENTATION.md) for the schema API.
+`typed-markdown.config.js` maps files to schemas. Its default export is the config, or a function that receives the
+combinators:
 
-**Built from the same schema:**
+```js
+export default ({ doc, sections, fields, token, tokens, text, prose }) => ({
+  kinds: {
+    note: {
+      match: 'docs/notes/*.md',
+      schema: doc({
+        title: text(),
+        sections: sections({
+          Summary: prose(),
+          Details: fields({ Owner: token(), Tags: tokens().optional() }),
+        }),
+      }),
+    },
+  },
+})
+```
 
-- a reader that returns typed objects and line-numbered errors;
-- a format card and an example document for the LLM, so a rule lives in one place and skills can't drift from the
-  code;
-- an empty template;
-- a formatter that prints one canonical form;
-- an edit API (`set(doc, 'AC-01.tests', [...])`) that replaces only that node's lines, using AST positions, without
-  re-rendering the document;
-- checks across documents: a `depends` id exists, a `tests` path exists on disk.
+With the document above saved as `docs/notes/cache.md` and `**Owner:**` misspelt as `**Owners:**`:
 
-**How it differs from `strict-docs`:** it doesn't render and compare; it checks coverage over the AST. Both are still
-"strict Markdown reading", so if the objection to `strict-docs` was the writing style itself, this may hit it too.
-Settle this before building.
+```text
+$ npx tmd check
+docs/notes/cache.md:9:3 unknown-field unknown field "Owners". Did you mean "Owner"?
+1 error in 1 file
+```
 
-**Hard parts:**
+| Command | What it does |
+|---|---|
+| `tmd check [paths...] [--json]` | check matched files, references across documents included |
+| `tmd fmt [--check] [paths...]` | rewrite matched files in canonical form; `--check` only lists them |
+| `tmd card <kind\|file>` | the format card: structure, rules and an example, for an LLM |
+| `tmd template <kind\|file>` | an empty document |
+| `tmd example <kind\|file>` | an example document |
+| `tmd get <file> <path>` | the value at a path, as JSON |
+| `tmd set <file> <path> <json>` | replace the value at a path, leaving the rest of the file alone |
+| `tmd hook` | a Claude Code PostToolUse hook: checks the edited file named in the payload on stdin |
 
-- Markdown ambiguities: softbreaks, lazy continuation, nested lists, `Key:` written instead of `**Key:**`. Each needs
-  an explicit accept or error decision.
-- Error message quality, which decides whether an LLM can fix its own mistakes.
-- Scope creep into a general Markdown schema language. Keep v1 to what the sample docs need: heading
-  patterns, key-value lists, lists, code, prose and tables.
+`--config <file>` works with every command except `hook`. `tmd check --json` prints the full error objects,
+fixes included.
 
-## Decided (2026-12-08)
+## Library
 
-- **What was wrong with Markdoc:** a templating language inside Markdown. The document must stay plain Markdown for
-  humans and LLMs, with no extra syntax layer.
-- **No text scraping:** code never pulls values out of text with regex or string functions. Every value comes from an
-  AST node: a heading, a list item, a `**Key:**` strong node, an inline code span. A text node is compared whole
-  (exact match), never split.
-- **Consequence, the token rule:** anything code reads as a value (an id, an enum value, a path, a command, a reference)
-  is an inline code span; prose and titles are text. So headings are `` ### `AC-01` Title ``, not `### AC-01: Title`,
-  and lists of tokens are code spans separated by `, `.
-- **No YAML frontmatter:** the title is the `#` heading. This removes the frontmatter misread class.
-- **Fix suggestions may use text matching, values may not:** the read path only accepts the canonical AST form. A
-  suggestion such as `AC-01: Title` → `` `AC-01` Title `` may come from text matching, but it only proposes an edit,
-  and the result is re-parsed before it counts.
-- **Generic:** one npm package (`tmd` CLI + library, zero runtime dependencies, also
-  built as a single vendorable `.mjs`). It ships the agent side too: a generic SKILL, a Claude Code plugin (skill +
-  check hook), and generators for each schema's format card, template and few-shot example. A consumer project only
-  writes a schema file.
-- **Schemas are written in JS, with no JSON export:** the engine runs on Node anyway, custom checks are functions,
-  and `.d.ts` gives autocomplete. A JSON form would be a second source with no consumer yet.
-- Sample docs in this format: [samples/features/](samples/features/). Phase 0 is approving how they look on GitHub.
+```js
+import { read, set, card, doc, sections, fields, token, text, prose } from 'typed-markdown'
 
-## Open questions for the next session
+const schema = doc({ title: text(), sections: sections({ Summary: prose(), Details: fields({ Owner: token() }) }) })
 
-1. ~~Is plain GFM with full coverage acceptable?~~ Yes, see Decided. Pending: approval of the samples.
-2. ~~A standalone library, or code inside a consuming tool first?~~ Standalone and generic, see Decided.
-3. ~~Which Markdown parser?~~ micromark/mdast, accepted by the phase 1 spike (IMPLEMENTATION.md, phase 1 record).
+const { value, errors } = read(source, schema)
+// value: { title: { md: 'Cache', plain: 'Cache' }, Summary: { md: 'Why we cache.' }, Details: { Owner: 'ana' } }
 
-## Contributing and license
+const { text: updated } = set(source, schema, 'Details.Owner', 'bo') // only that span changes
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues:
-[SECURITY.md](SECURITY.md). Licensed under the [MIT License](LICENSE); the bundled parser's licenses are in
-[src/vendor/LICENSES.md](src/vendor/LICENSES.md).
+| Function | Returns |
+|---|---|
+| `read(source, schema, opts?)` | `{ value, errors }`; `source` is a string or a `Uint8Array` |
+| `check(source, schema, opts?)` | the errors |
+| `get(source, schema, path)` | the value at a path such as `'Acceptance criteria[AC-02].Tests'` |
+| `set(source, schema, path, value)` | `{ text, edits }`; throws `DocumentError` if the result would not read cleanly |
+| `format(source, schema)` | the canonical form |
+| `print(schema, value)` | the canonical document of a value |
+| `card(schema, { name }?)`, `example(schema)`, `template(schema)` | Markdown text |
+| `parse(text)` | the mdast tree, with exact offsets |
+
+`typed-markdown/project` holds the project layer the CLI uses: `loadConfig`, `findConfig`, `checkProject` and the
+cross-document checks (`ref`, `refs`, `path({ exists })`).
+
+**Combinators:** `doc`, `sections`, `section`, `heading`, `repeat`, `fields`, `inline`, `token`, `tokens`, `oneOf`,
+`command`, `path`, `paths`, `ref`, `refs`, `text`, `prose`, `list`, `checklist`, `steps`, `table`, `code`, each with
+`.optional()` and `.none()` (an explicit `—` for "no value").
+
+Every error code, with an example and its fix: [docs/errors.md](docs/errors.md).
+
+## Vendoring
+
+`dist/typed-markdown.mjs` is the library and its Markdown parser in one file that imports nothing, and
+`dist/cli.mjs` is the CLI in one file that imports only Node built-ins. Copy either into a project that does not want
+a dependency.
+
+## More
+
+- [DESIGN.md](DESIGN.md): why it is built this way, and the approaches rejected on the way.
+- [RESEARCH.md](RESEARCH.md): prior art.
+- [IMPLEMENTATION.md](IMPLEMENTATION.md): the build plan and its records.
+- [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md),
+  [SECURITY.md](SECURITY.md).
+
+MIT License. The bundled parser's and type declarations' licenses are in `dist/LICENSES.md` and
+`dist/types/vendor/LICENSES.md`.

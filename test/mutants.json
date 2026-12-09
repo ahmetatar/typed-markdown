@@ -209,6 +209,14 @@
       "name": "every node has a position, including autolink literals"
     },
     {
+      "id": "parse-child-start-unclamped",
+      "file": "src/parse.js",
+      "find": "const start = Math.min(at(p.start), maxEnd)",
+      "replace": "const start = at(p.start)",
+      "test": "test/unit/parse.test.js",
+      "name": "a child the parser places after its parent's end is clamped to that end"
+    },
+    {
       "id": "parse-no-gfm",
       "file": "src/parse.js",
       "find": "const EXTENSIONS = [gfm()]",
@@ -1665,6 +1673,128 @@
       "replace": "if (false) throw new UsageError",
       "test": "test/unit/cli.test.js",
       "name": "CLI card, template, example"
+    },
+    {
+      "id": "cli-hook-no-file-path-kept",
+      "file": "src/cli.js",
+      "find": "if (f === undefined) return 0\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a deleted file, a tool with no file_path"
+    },
+    {
+      "id": "cli-hook-file-path-type-unchecked",
+      "file": "src/cli.js",
+      "find": "    if (typeof f !== 'string') throw new Error('tool_input.file_path is not a string')\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a config error goes to the model"
+    },
+    {
+      "id": "cli-hook-array-payload",
+      "file": "src/cli.js",
+      "find": "p === null || typeof p !== 'object' || Array.isArray(p)",
+      "replace": "p === null || typeof p !== 'object'",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a config error goes to the model"
+    },
+    {
+      "id": "cli-hook-payload-cwd-ignored",
+      "file": "src/cli.js",
+      "find": "resolvePath(typeof p.cwd === 'string' ? p.cwd : io.cwd, f)",
+      "replace": "resolvePath(io.cwd, f)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a relative file_path is taken from the payload cwd"
+    },
+    {
+      "id": "cli-hook-process-cwd-ignored",
+      "file": "src/cli.js",
+      "find": "resolvePath(typeof p.cwd === 'string' ? p.cwd : io.cwd, f)",
+      "replace": "resolvePath(p.cwd, f)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a relative file_path is taken from the payload cwd"
+    },
+    {
+      "id": "cli-hook-no-config-error",
+      "file": "src/cli.js",
+      "find": "if (config === undefined) return 0",
+      "replace": "if (config === undefined) return 2",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a clean matched file, an unmatched file, a file with no config"
+    },
+    {
+      "id": "cli-hook-errors-ignored",
+      "file": "src/cli.js",
+      "find": "if (errors.length === 0) return 0",
+      "replace": "if (errors.length >= 0) return 0",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a matched file with errors"
+    },
+    {
+      "id": "cli-hook-exit-1",
+      "file": "src/cli.js",
+      "find": "  printErrors({ ...io, out: io.err }, errors)\n  return 2",
+      "replace": "  printErrors({ ...io, out: io.err }, errors)\n  return 1",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a matched file with errors"
+    },
+    {
+      "id": "cli-hook-errors-to-stdout",
+      "file": "src/cli.js",
+      "find": "printErrors({ ...io, out: io.err }, errors)",
+      "replace": "printErrors(io, errors)",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a matched file with errors"
+    },
+    {
+      "id": "cli-hook-header-deleted",
+      "file": "src/cli.js",
+      "find": "  io.err(`typed-markdown: ${rel} does not read cleanly against its schema\\n`)\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a matched file with errors"
+    },
+    {
+      "id": "cli-hook-all-files",
+      "file": "src/cli.js",
+      "find": "checkProject(project, root, { files: [rel] })\n  if (errors.length === 0) return 0",
+      "replace": "checkProject(project, root)\n  if (errors.length === 0) return 0",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: only the edited file is reported"
+    },
+    {
+      "id": "cli-hook-bad-payload-exit-2",
+      "file": "src/cli.js",
+      "find": "    return 1\n  }\n  const config",
+      "replace": "    return 2\n  }\n  const config",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a config error goes to the model"
+    },
+    {
+      "id": "cli-hook-config-option",
+      "file": "src/cli.js",
+      "find": "      if (a.config !== undefined) throw new UsageError('hook finds the config from the edited file; --config is not an option')\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: takes no arguments and no options"
+    },
+    {
+      "id": "cli-hook-unmatched-check-deleted",
+      "file": "src/cli.js",
+      "find": "  if (!projectFiles(project, root).some((f) => f.file === rel)) return 0\n",
+      "replace": "",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI hook: a clean matched file, an unmatched file",
+      "equivalent": "checkProject reports only matched files, so an unmatched file gives no errors either way. The check saves reading every document of the project on each edit of an unrelated file. Checked 2026-12-09: checkProject(refs, { files: ['expected.json', 'nope.md', 'beta'] }) is []."
+    },
+    {
+      "id": "bin-stdin-encoding-deleted",
+      "file": "src/bin.js",
+      "find": "    process.stdin.setEncoding('utf8')\n",
+      "replace": "",
+      "test": "test/cli/cli.test.js",
+      "name": "bin CLI hook: a matched file with errors",
+      "equivalent": "Without it, a multi-byte character split across two stdin chunks would decode wrong; the payloads Claude Code sends fit in one chunk in practice and file paths in the tests are ASCII, so no test can tell it apart without a payload larger than a pipe buffer. Kept for correctness."
     }
   ]
 }

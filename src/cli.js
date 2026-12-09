@@ -1,8 +1,9 @@
 // The tmd command line. run() takes the arguments and an io object and returns the exit code: 0 clean, 1 document
-// errors, 2 a usage or config error. src/bin.js calls it for the real process; tests call it directly.
+// errors, 2 a usage or config error (`tmd hook` follows the Claude Code hook contract instead, see cmdHook).
+// src/bin.js calls it for the real process; tests call it directly.
 
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve as resolvePath, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'node:path'
 import { CONFIG_NAME, ConfigError, checkProject, findConfig, loadConfig, projectFiles } from './project.js'
 import { read } from './read.js'
 import { format, get, set } from './edit.js'
@@ -11,7 +12,7 @@ import { card } from './card.js'
 
 /**
  * @typedef {import('./diagnostics.js').TmdError} TmdError
- * @typedef {{ cwd: string, out: (s: string) => void, err: (s: string) => void }} Io
+ * @typedef {{ cwd: string, out: (s: string) => void, err: (s: string) => void, input: () => Promise<string> }} Io  input: standard input
  */
 
 export const USAGE = `Usage: tmd <command> [options]
@@ -24,6 +25,7 @@ export const USAGE = `Usage: tmd <command> [options]
   get <file> <path>           print the value at a path as JSON
   set <file> <path> <json>    replace the value at a path
   init                        write ${CONFIG_NAME} in the current directory
+  hook                        Claude Code PostToolUse hook: checks the edited file named on stdin
 
 Options: --config <file>   use this config instead of the nearest ${CONFIG_NAME}
 Exit codes: 0 clean, 1 document errors, 2 usage or config error.
@@ -108,6 +110,10 @@ async function dispatch(a, io) {
     case 'set':
       arity(a, 3, 3)
       return cmdSet(a, await open(a, io), io)
+    case 'hook':
+      arity(a, 0, 0)
+      if (a.config !== undefined) throw new UsageError('hook finds the config from the edited file; --config is not an option')
+      return cmdHook(io)
     default:
       throw new UsageError(`unknown command "${a.command}"\n\n${USAGE}`)
   }
@@ -316,6 +322,41 @@ function cmdSet(a, o, io) {
     writeFileSync(abs, text)
     return 0
   })
+}
+
+/**
+ * A Claude Code PostToolUse hook. stdin holds the payload; tool_input.file_path (relative to the payload's cwd) is
+ * the edited file. The config is found from the file's directory upwards. A file with no config above it, or that
+ * no kind matches (a deleted file or a directory included), is not ours: exit 0, no output. Otherwise the file is checked like `tmd check <file>`
+ * (references see every document; only this file's errors are reported). Errors, and a config error, go to stderr
+ * with exit 2, which Claude Code shows to the model. Input that is not a payload exits 1, shown to the user only.
+ * @param {Io} io
+ */
+async function cmdHook(io) {
+  const text = await io.input()
+  /** @type {string} */
+  let file
+  try {
+    const p = JSON.parse(text)
+    if (p === null || typeof p !== 'object' || Array.isArray(p)) throw new Error('not a JSON object')
+    const f = p.tool_input?.file_path
+    if (f === undefined) return 0
+    if (typeof f !== 'string') throw new Error('tool_input.file_path is not a string')
+    file = resolvePath(typeof p.cwd === 'string' ? p.cwd : io.cwd, f)
+  } catch (e) {
+    io.err(`tmd hook: the input is not a hook payload: ${/** @type {Error} */ (e).message}\n`)
+    return 1
+  }
+  const config = findConfig(dirname(file))
+  if (config === undefined) return 0
+  const { project, root } = await loadConfig(config)
+  const rel = relative(root, file).split(sep).join('/')
+  if (!projectFiles(project, root).some((f) => f.file === rel)) return 0
+  const errors = checkProject(project, root, { files: [rel] })
+  if (errors.length === 0) return 0
+  io.err(`typed-markdown: ${rel} does not read cleanly against its schema\n`)
+  printErrors({ ...io, out: io.err }, errors)
+  return 2
 }
 
 export const CONFIG_TEMPLATE = `// typed-markdown config: which files are read against which schema. The function gets the combinators.

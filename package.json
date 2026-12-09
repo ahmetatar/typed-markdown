@@ -1,6 +1,6 @@
 {
   "name": "typed-markdown",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Plain GFM documents read deterministically against a schema.",
   "keywords": [
     "markdown",
@@ -22,24 +22,40 @@
   "homepage": "https://github.com/ahmetatar/typed-markdown#readme",
   "type": "module",
   "license": "MIT",
-  "private": true,
   "engines": {
     "node": ">=20"
   },
   "bin": {
     "tmd": "./src/bin.js"
   },
+  "types": "./dist/types/index.d.ts",
   "exports": {
-    ".": "./src/index.js",
-    "./project": "./src/project.js"
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./project": {
+      "types": "./dist/types/project.d.ts",
+      "default": "./src/project.js"
+    },
+    "./package.json": "./package.json"
   },
+  "files": [
+    "src/",
+    "!src/vendor/entry.js",
+    "!src/vendor/mdast.d.ts",
+    "dist/",
+    "docs/",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "bundle-parser": "node scripts/bundle-parser.mjs",
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node --test \"test/**/*.test.js\"",
     "typecheck": "tsc --noEmit",
     "mutate": "node scripts/mutate.mjs",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"src/vendor/**\" \"test/**/*.test.js\""
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"src/vendor/**\" \"test/**/*.test.js\"",
+    "prepack": "node scripts/build.mjs --quiet"
   },
   "devDependencies": {
     "@types/mdast": "4.0.4",

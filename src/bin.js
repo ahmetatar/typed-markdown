@@ -6,4 +6,10 @@ process.exitCode = await run(process.argv.slice(2), {
   cwd: process.cwd(),
   out: (s) => process.stdout.write(s),
   err: (s) => process.stderr.write(s),
+  input: async () => {
+    let text = ''
+    process.stdin.setEncoding('utf8')
+    for await (const chunk of process.stdin) text += chunk
+    return text
+  },
 })

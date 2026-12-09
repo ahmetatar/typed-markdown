@@ -49,7 +49,7 @@ The structure lives in Markdown's own elements, but the reader is a strict gramm
 
 **StrictDoc** (`.sdoc`) and **sphinx-needs** (RST objects). They are the strongest at traceability matrices from
 requirement to code and test, but the file is no longer Markdown. This is where the rejected `structured-docs`
-approach (README) would end up.
+approach (DESIGN.md) would end up.
 
 ## 6. Schema validation of Markdown structure (closest prior art for this project)
 

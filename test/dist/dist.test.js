@@ -56,8 +56,8 @@ fixtureSuite(api, (name, opts, fn) => test(`dist ${name}`, opts, fn))
 readSuite(api, (name, fn) => test(`dist ${name}`, fn))
 writeSuite(api, (name, fn) => test(`dist ${name}`, fn))
 cliSuite(
-  async (args, cwd) => {
-    const r = spawnSync(process.execPath, [join(dir, 'cli.mjs'), ...args], { cwd, encoding: 'utf8' })
+  async (args, cwd, input = '') => {
+    const r = spawnSync(process.execPath, [join(dir, 'cli.mjs'), ...args], { cwd, input, encoding: 'utf8' })
     return { code: /** @type {number} */ (r.status), out: r.stdout, err: r.stderr }
   },
   api,

@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
 
 - Source layer (`decode`, `encode`, `pointAt`, `lineStartsOf`, `isSuspicious`): BOM, line endings, offset map,
@@ -23,7 +25,18 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Project layer (`typed-markdown/project`): `typed-markdown.config.js` with document kinds and `match` globs,
   `checkProject` with the cross-document checks `dangling-ref`, `missing-path` and `ambiguous-match`.
 - `tmd` CLI: `check`, `fmt`, `card`, `template`, `example`, `get`, `set`, `init`; `dist/cli.mjs`.
+- `tmd hook`: a Claude Code PostToolUse hook that checks the edited file and shows its errors to the model.
+- npm package: the library and the CLI run from `src/`, with declarations in `dist/types/` (mdast's types bundled,
+  so no `@types` package is needed); the single-file bundles in `dist/` are included for vendoring.
+
+### Fixed
+
+- `parse`: a node the parser places after its parent's end (an empty blockquote in a footnote definition) is clamped
+  to the parent's end, so every child lies inside its parent.
 
 ### Removed
 
 - `token({ unique })`: it was accepted but never checked, and no document needed it.
+
+[Unreleased]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ahmetatar/typed-markdown/releases/tag/v0.1.0

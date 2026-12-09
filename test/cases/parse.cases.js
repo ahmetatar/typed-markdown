@@ -155,6 +155,18 @@ export function parseSuite(api, test) {
     assert.deepEqual(slices('- a  \n  b', 'break'), ['  \n'])
   })
 
+  test('parse: a child the parser places after its parent\'s end is clamped to that end', () => {
+    // micromark gives the footnote definition 0..6 and its empty blockquote 9..9 (found by the totality fuzz,
+    // seed 1599522490). The blockquote is kept, empty, at the definition's end.
+    const tree = api.parse('[^1]: \n\n\t> \nx\n')
+    const def = ofType(tree, 'footnoteDefinition')[0]
+    assert.deepEqual([def.position?.start.offset, def.position?.end.offset], [0, 6])
+    const quote = ofType(tree, 'blockquote')[0]
+    assert.deepEqual(quote.position?.start, { line: 1, column: 7, offset: 6 })
+    assert.deepEqual(quote.position?.end, { line: 1, column: 7, offset: 6 })
+    assert.deepEqual(slices('[^1]: \n\n\t> \nx\n', 'paragraph'), ['x'])
+  })
+
   test('parse: a leading U+FEFF and an unclosed fence: positions stay on the text', () => {
     const text = '\uFEFF1. ```\n1. b'
     assert.deepEqual(slices(text, 'listItem'), ['1. ```', '1. b'])

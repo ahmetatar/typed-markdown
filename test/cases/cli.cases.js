@@ -60,7 +60,7 @@ const notes = () => project({ [CONFIG]: NOTES_CONFIG, 'notes/a.md': NOTE, 'notes
 
 /**
  * @typedef {{ code: number, out: string, err: string }} Result
- * @param {(args: string[], cwd: string) => Promise<Result>} tmd
+ * @param {(args: string[], cwd: string, input?: string) => Promise<Result>} tmd  input is the standard input
  * @param {Record<string, any>} api  the library, to compare card, template and example output with
  * @param {(name: string, fn: () => Promise<void>) => void} test
  */
@@ -283,6 +283,74 @@ export function cliSuite(tmd, api, test) {
     assert.equal(empty.err, 'tmd: set: the result would not read cleanly\n')
     assert.match(empty.out, /^notes\/a\.md:9:14 missing-token .*\n1 error in 1 file\n$/)
     assert.equal(readFileSync(file, 'utf8'), before)
+  })
+
+  // hook: a Claude Code PostToolUse hook. Exit 0 says nothing; exit 2 shows stderr to the model; exit 1 to the user.
+
+  /** @param {string} file @param {Record<string, unknown>} [extra] */
+  const payload = (file, extra = {}) =>
+    JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, cwd: ROOT, ...extra })
+
+  test('CLI hook: a matched file with errors: its errors as check prints them, on stderr, exit 2', async () => {
+    const root = join(PROJECTS, 'refs')
+    const check = await tmd(['check', 'beta/tasks.md'], root)
+    const r = await tmd(['hook'], ROOT, payload(join(root, 'beta', 'tasks.md')))
+    assert.deepEqual(r, { code: 2, out: '', err: `typed-markdown: beta/tasks.md does not read cleanly against its schema\n${check.out}` })
+    assert.match(r.err, /\nbeta\/tasks\.md:4:17 dangling-ref .*\n1 error in 1 file\n$/)
+  })
+
+  test('CLI hook: only the edited file is reported; a file matched by two kinds is reported too', async () => {
+    const r = await tmd(['hook'], ROOT, payload(join(PROJECTS, 'refs', 'alpha', 'tasks.md')))
+    assert.equal(r.code, 2)
+    assert.deepEqual(r.err.split('\n').filter((l) => /:\d+:\d+ /.test(l)).map((l) => l.split(' ')[0]), ['alpha/tasks.md:4:26', 'alpha/tasks.md:8:18'])
+    const amb = await tmd(['hook'], ROOT, payload(join(PROJECTS, 'ambiguous', 'docs', 'adr-001.md')))
+    assert.equal(amb.code, 2)
+    assert.match(amb.err, /\ndocs\/adr-001\.md:1:1 ambiguous-match /)
+  })
+
+  test('CLI hook: a clean matched file, an unmatched file, a file with no config above it: exit 0, no output', async () => {
+    const none = mkdtempSync(join(tmpdir(), 'tmd-hook-none-'))
+    writeFileSync(join(none, 'a.md'), '# A\n')
+    for (const file of [join(PROJECTS, 'refs', 'alpha', 'spec.md'), join(PROJECTS, 'refs', 'expected.json'), join(none, 'a.md')]) {
+      assert.deepEqual(await tmd(['hook'], ROOT, payload(file)), { code: 0, out: '', err: '' }, file)
+    }
+  })
+
+  test('CLI hook: a deleted file, a tool with no file_path: exit 0, no output', async () => {
+    assert.deepEqual(await tmd(['hook'], ROOT, payload(join(PROJECTS, 'refs', 'nope.md'))), { code: 0, out: '', err: '' })
+    const bash = JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'ls' }, cwd: ROOT })
+    assert.deepEqual(await tmd(['hook'], ROOT, bash), { code: 0, out: '', err: '' })
+  })
+
+  test('CLI hook: a relative file_path is taken from the payload cwd, not the process cwd', async () => {
+    const r = await tmd(['hook'], ROOT, payload('beta/tasks.md', { cwd: join(PROJECTS, 'refs') }))
+    assert.equal(r.code, 2)
+    assert.match(r.err, /\nbeta\/tasks\.md:4:17 dangling-ref /)
+    // Without a cwd in the payload, the process's own.
+    const own = await tmd(['hook'], join(PROJECTS, 'refs'), JSON.stringify({ tool_input: { file_path: 'beta/tasks.md' } }))
+    assert.equal(own.code, 2)
+    assert.match(own.err, /\nbeta\/tasks\.md:4:17 dangling-ref /)
+  })
+
+  test('CLI hook: a config error goes to the model (exit 2); input that is not a payload goes to the user (exit 1)', async () => {
+    const root = project({ [CONFIG]: "export default { kinds: { a: { match: '/x', schema: null } } }\n", 'a.md': '# A\n' })
+    assert.deepEqual(await tmd(['hook'], ROOT, payload(join(root, 'a.md'))), { code: 2, out: '', err: 'tmd: kind "a": schema must be a doc()\n' })
+    for (const input of ['', 'not json', '[]', 'null', '{"tool_input": {"file_path": 3}}']) {
+      const r = await tmd(['hook'], ROOT, input)
+      assert.equal(r.code, 1, input)
+      assert.equal(r.out, '', input)
+      assert.match(r.err, /^tmd hook: the input is not a hook payload/, input)
+    }
+    const notString = await tmd(['hook'], ROOT, '{"tool_input": {"file_path": 3}}')
+    assert.equal(notString.err, 'tmd hook: the input is not a hook payload: tool_input.file_path is not a string\n')
+  })
+
+  test('CLI hook: takes no arguments and no options', async () => {
+    for (const args of [['hook', 'x'], ['hook', '--json'], ['hook', '--config', 'x']]) {
+      const r = await tmd(args, ROOT, payload(join(PROJECTS, 'refs', 'beta', 'tasks.md')))
+      assert.equal(r.code, 2, args.join(' '))
+      assert.match(r.err, /^tmd: /, args.join(' '))
+    }
   })
 
   // init

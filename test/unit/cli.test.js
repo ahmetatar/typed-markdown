@@ -5,10 +5,10 @@ import { run } from '../../src/cli.js'
 import { cliSuite } from '../cases/cli.cases.js'
 
 cliSuite(
-  async (args, cwd) => {
+  async (args, cwd, input = '') => {
     let out = ''
     let err = ''
-    const code = await run(args, { cwd, out: (s) => (out += s), err: (s) => (err += s) })
+    const code = await run(args, { cwd, out: (s) => (out += s), err: (s) => (err += s), input: async () => input })
     return { code, out, err }
   },
   api,

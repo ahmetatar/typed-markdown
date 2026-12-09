@@ -1,6 +1,6 @@
 # Implementation plan
 
-The plan agreed on 2026-12-08. Why each decision was made: [README.md](README.md) ("Decided"). The target format:
+The plan agreed on 2026-12-08. Why each decision was made: [DESIGN.md](DESIGN.md) ("Decided"). The target format:
 [samples/features/](samples/features/).
 
 Work through the phases in order. A phase is done only when the definition of done (section 7.5) and its own exit checks pass. Decisions marked
@@ -29,7 +29,9 @@ Work through the phases in order. A phase is done only when the definition of do
 - Build outputs:
   - `dist/typed-markdown.mjs`: library and parser in one file, for vendoring.
   - `dist/cli.mjs`: the `tmd` CLI with the library and the project layer; it imports only `node:` built-ins.
-  - `dist/index.d.ts`.
+  - `dist/types/`: the declarations, with mdast's types bundled in `dist/types/vendor/`.
+  - The npm package runs `src/` itself (see "Packaging before phase 6" in section 8); the two bundles ship for
+    vendoring.
 - The agent side ships in the same package: a generic `SKILL.md`, a Claude Code plugin (skill + check hook) and
   example schemas.
 - Consumers either import the library and pass schemas in code (a tool that owns its format)
@@ -53,7 +55,7 @@ src/
   bin.js           the executable: run() on process.argv
 agent/
   SKILL.md         generic: card → write → check → fix
-  claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd check --file)
+  claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd hook)
 examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs
 test/
   fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (samples);
@@ -655,16 +657,16 @@ Definition of done (7.5) for phase 4:
   `table-header`, `table-cells`, `code-lang`, `check-failed`. Their fixtures cover them; a test checks that every
   documented code is planted or on this list.
 
-**Found, not fixed** (phase 1 code, outside this phase): the totality fuzz with fresh seed 1599522490 found a
-parser range bug. In `[^1]: \n\n\t> \nx\n` the footnote definition ends at offset 6 but its child, an empty
-blockquote, sits at 9..9, outside its parent. Footnotes are an error in structured regions (M-29); in a `prose()`
-region the range could matter. The fixed seeds 1–4 pass. To be decided before it is fixed (drop or clamp such
-children in `parse.js`).
+**Found after the build, fixed on 2026-12-09** (phase 1 code): the totality fuzz with fresh seed 1599522490 found a
+parser range bug. In `[^1]: \n\n\t> \nx\n` micromark ends the footnote definition at offset 6 but puts its child, an
+empty blockquote, at 9..9, outside its parent. Decided with the user: clamp, not drop. `parse` now clamps a node's
+start to its parent's end (and its next sibling's start), as it already did for the end, so such a child is kept,
+empty, at the parent's end. A parse case and the mutant `parse-child-start-unclamped` cover it; the seed passes.
 
 Definition of done (7.5) for phase 5:
 
 1. `npm test`: 939 tests, including the CLI suite three times (in-process, `src/bin.js` spawned, `dist/cli.mjs`
-   spawned alone in an empty directory). All pass on the fixed seeds; one run's fresh seed hit the parser bug above.
+   spawned alone in an empty directory). All pass on the fixed seeds; one run's fresh seed hit the parser bug above (since fixed: 941 tests).
 2. `npx tsc --noEmit` passes.
 3. `node scripts/mutate.mjs`: 208 mutants (42 new for `project.js`, `cli.js` and the link recording in
    `values.js`), 0 survived.
@@ -682,6 +684,39 @@ Definition of done (7.5) for phase 5:
    process runs (the CLI loads it once). Invented: the three project fixtures, `samples/features/orders/spec.md`,
    the planted edits and every CLI case.
 8. Decisions above.
+
+### Packaging before phase 6 (2026-12-09)
+
+Decided with the user: the plugin uses the published npm package instead of carrying a copy of `dist/cli.mjs`, so
+the package comes first. The parts of phase 8 that the package needs were done here; the user-facing parts that
+depend on phase 6 and 7 (examples, agent side) come with a later release.
+
+**Decisions.**
+
+1. **The package runs `src/`.** `exports` maps `.` to `src/index.js` and `./project` to `src/project.js`, and `bin`
+   is `src/bin.js`, so the library, the project layer and the CLI are one module graph with no duplicated code.
+   The single-file bundles `dist/typed-markdown.mjs` and `dist/cli.mjs` ship for vendoring. `files` lists `src/`
+   (without the parser bundle's build entry and its dev-only types), `dist/`, `docs/`, and `CHANGELOG.md`.
+   Section 8's phase 8 list ("only `dist/`, `agent/`, `examples/`, docs, licenses") is changed accordingly.
+2. **Types.** `tsc -p tsconfig.build.json` writes `dist/types/` in `npm run build`. The declarations name mdast's
+   types (`parse` returns an mdast tree); the build copies `@types/mdast` and `@types/unist` into
+   `dist/types/vendor/` with their licenses and points the imports there, so a consumer needs no `@types` package
+   and passes `skipLibCheck: false`.
+3. **`tmd hook`** (phase 6 design, approved): a Claude Code PostToolUse hook. It reads the payload on stdin and
+   checks `tool_input.file_path` (relative to the payload's `cwd`) like `tmd check <file>`. The config is found from
+   the file's directory upwards. No `file_path`, no config, or a file no kind matches (deleted files and
+   directories included): exit 0, no output. Errors and config errors: stderr, exit 2 (Claude Code shows them to
+   the model). Input that is not a payload: exit 1 (shown to the user only). Only the edited file's errors are
+   reported; references from other files that the edit breaks (a renamed id) are not.
+4. **README split.** The design document moved to `DESIGN.md`; `README.md` is the user guide npm shows. CLAUDE.md,
+   CONTRIBUTING.md, RESEARCH.md and this file point to `DESIGN.md`.
+5. **Version 0.1.0**, published to npm on 2026-12-09 with the user's approval; tag `v0.1.0`.
+
+**Tests.** The CLI suite has seven `hook` cases (in-process, `src/bin.js`, `dist/cli.mjs`). `test/dist/pack.test.js`
+packs the tarball, compares its file list with a hand-written one, installs it offline into an empty project, and
+runs the installed `tmd check` and `tmd hook`, both entries, and `tsc` on a TypeScript consumer with no `@types`.
+Mutants: 13 for `cmdHook`, all killed; two recorded as equivalent (the unmatched-file early return, which only saves
+reading the project; stdin decoding of a multi-byte character split across chunks).
 
 ### Phase 6: agent side and genericity
 
@@ -708,7 +743,8 @@ Definition of done (7.5) for phase 5:
 ### Phase 8: release
 
 - User-facing README, `docs/errors.md`, CHANGELOG, `dist/`, version 0.1.0.
-- Exit: 7.5 passes on a clean clone; `npm pack` contents checked (only `dist/`, `agent/`, `examples/`, docs, licenses).
+- Exit: 7.5 passes on a clean clone; `npm pack` contents checked (`src/`, `dist/`, `examples/`, docs, licenses; see
+  "Packaging before phase 6").
   Publishing to npm needs the user's explicit approval.
 
 ## 9. Out of scope for v1

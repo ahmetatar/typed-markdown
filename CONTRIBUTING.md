@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest. typed-markdown is early: the design is settled in [README.md](README.md) and the build plan
+Thanks for your interest. typed-markdown is early: the design is settled in [DESIGN.md](DESIGN.md) and the build plan
 in [IMPLEMENTATION.md](IMPLEMENTATION.md), which is worked through phase by phase. Read both before a larger change.
 
 By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -9,7 +9,7 @@ By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 - **Bugs:** open an issue with the smallest document that shows it, what you expected, and what you got.
 - **Design or format changes** (syntax, combinators, error codes, a matrix decision): open a "Design change" issue
-  first and wait for agreement before writing code. Three approaches have already been rejected (README, "Approaches
+  first and wait for agreement before writing code. Three approaches have already been rejected (DESIGN.md, "Approaches
   already tried"); a proposal that revives one needs to say what is different.
 - **Security issues:** don't open a public issue; see [SECURITY.md](SECURITY.md).
 

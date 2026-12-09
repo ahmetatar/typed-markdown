@@ -41,7 +41,9 @@ export function parse(text) {
    */
   const fix = (node, maxEnd, block) => {
     const p = /** @type {import('unist').Position} */ (node.position)
-    const start = at(p.start)
+    // A child never starts after its parent's end: "[^1]: \n\n\t> \nx\n" gives the footnote definition 0..6 and its
+    // empty blockquote 9..9. Such a child is kept, empty, at the parent's end.
+    const start = Math.min(at(p.start), maxEnd)
     // Siblings never overlap: "1. ```\n1." gives the first item 0..9, past the second item's start at 7.
     let end = Math.max(start, Math.min(at(p.end), maxEnd))
     if (block) end = trimEnd(text, start, end, node.type === 'blockquote' ? SPACE : PREFIX)

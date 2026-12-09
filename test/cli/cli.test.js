@@ -9,8 +9,8 @@ import { ROOT } from '../cases/fixtures.cases.js'
 const bin = join(ROOT, 'src', 'bin.js')
 
 cliSuite(
-  async (args, cwd) => {
-    const r = spawnSync(process.execPath, [bin, ...args], { cwd, encoding: 'utf8' })
+  async (args, cwd, input = '') => {
+    const r = spawnSync(process.execPath, [bin, ...args], { cwd, input, encoding: 'utf8' })
     return { code: /** @type {number} */ (r.status), out: r.stdout, err: r.stderr }
   },
   api,
