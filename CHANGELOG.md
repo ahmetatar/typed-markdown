@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-09
+
+### Fixed
+
+- `tmd init` writes `typed-markdown.config.mjs`, so the config loads in a package with `"type": "commonjs"` (npm 11's
+  `npm init -y` default), where the ESM `typed-markdown.config.js` failed with `Unexpected token 'export'`. The
+  config is found under either name; a directory with both is a config error.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
@@ -38,5 +46,6 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `token({ unique })`: it was accepted but never checked, and no document needed it.
 
-[Unreleased]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ahmetatar/typed-markdown/releases/tag/v0.1.0

@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'node:path'
-import { CONFIG_NAME, ConfigError, checkProject, findConfig, loadConfig, projectFiles } from './project.js'
+import { CONFIG_NAMES, ConfigError, checkProject, findConfig, loadConfig, projectFiles } from './project.js'
 import { read } from './read.js'
 import { format, get, set } from './edit.js'
 import { DocumentError, example, template } from './print.js'
@@ -15,6 +15,10 @@ import { card } from './card.js'
  * @typedef {{ cwd: string, out: (s: string) => void, err: (s: string) => void, input: () => Promise<string> }} Io  input: standard input
  */
 
+/** The file tmd init writes: .mjs, so Node reads it as ESM in a CommonJS package too. */
+const INIT_NAME = 'typed-markdown.config.mjs'
+const CONFIG_NAMES_TEXT = CONFIG_NAMES.join(' or ')
+
 export const USAGE = `Usage: tmd <command> [options]
 
   check [paths...] [--json]   check matched files (all by default), across documents
@@ -24,10 +28,10 @@ export const USAGE = `Usage: tmd <command> [options]
   example <kind|file>         an example document
   get <file> <path>           print the value at a path as JSON
   set <file> <path> <json>    replace the value at a path
-  init                        write ${CONFIG_NAME} in the current directory
+  init                        write ${INIT_NAME} in the current directory
   hook                        Claude Code PostToolUse hook: checks the edited file named on stdin
 
-Options: --config <file>   use this config instead of the nearest ${CONFIG_NAME}
+Options: --config <file>   use this config instead of the nearest ${CONFIG_NAMES_TEXT}
 Exit codes: 0 clean, 1 document errors, 2 usage or config error.
 `
 
@@ -137,7 +141,7 @@ function arity(a, min, max) {
 /** @param {Args} a @param {Io} io @returns {Promise<Opened>} */
 async function open(a, io) {
   const file = a.config !== undefined ? resolvePath(io.cwd, a.config) : findConfig(io.cwd)
-  if (file === undefined) throw new UsageError(`no ${CONFIG_NAME} in ${io.cwd} or above; run tmd init`)
+  if (file === undefined) throw new UsageError(`no ${CONFIG_NAMES_TEXT} in ${io.cwd} or above; run tmd init`)
   const { project, root } = await loadConfig(file)
   return { project, root, files: projectFiles(project, root) }
 }
@@ -379,9 +383,9 @@ export default ({ doc, sections, fields, token, text, prose }) => ({
 
 /** @param {Io} io */
 function init(io) {
-  const file = join(io.cwd, CONFIG_NAME)
-  if (existsSync(file)) throw new UsageError(`${CONFIG_NAME} already exists`)
-  writeFileSync(file, CONFIG_TEMPLATE)
-  io.out(`wrote ${CONFIG_NAME}\n`)
+  const existing = CONFIG_NAMES.find((n) => existsSync(join(io.cwd, n)))
+  if (existing !== undefined) throw new UsageError(`${existing} already exists`)
+  writeFileSync(join(io.cwd, INIT_NAME), CONFIG_TEMPLATE)
+  io.out(`wrote ${INIT_NAME}\n`)
   return 0
 }

@@ -34,6 +34,8 @@ import { tokenMd } from './print.js'
  */
 
 export const CONFIG_NAME = 'typed-markdown.config.js'
+/** The config file names findConfig looks for. The .mjs form is ESM whatever the package's "type" is. */
+export const CONFIG_NAMES = [CONFIG_NAME, 'typed-markdown.config.mjs']
 
 /** A config that cannot be loaded or is not valid. The CLI exits with 2. */
 export class ConfigError extends Error {
@@ -66,17 +68,19 @@ export class Project {
 // config
 
 /**
- * The config file in `dir` or the nearest directory above it.
+ * The config file in `dir` or the nearest directory above it. A directory with both names is a ConfigError.
  * @param {string} dir  absolute
  * @returns {string | undefined}
  */
 export function findConfig(dir) {
   let d = dir
-  while (!existsSync(join(d, CONFIG_NAME))) {
+  for (;;) {
+    const found = CONFIG_NAMES.filter((n) => existsSync(join(d, n)))
+    if (found.length > 1) throw new ConfigError(`${d} has both ${found.join(' and ')}; keep one`)
+    if (found.length === 1) return join(d, found[0])
     if (dirname(d) === d) return undefined
     d = dirname(d)
   }
-  return join(d, CONFIG_NAME)
 }
 
 /**

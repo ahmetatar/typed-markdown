@@ -9,6 +9,7 @@ import { ROOT } from './fixtures.cases.js'
 
 export const PROJECTS = join(ROOT, 'test', 'projects')
 const CONFIG = 'typed-markdown.config.js'
+const INIT_CONFIG = 'typed-markdown.config.mjs'
 
 /** A copy of test/projects/<name> in a new temporary directory. @param {string} name */
 export function copyProject(name) {
@@ -82,7 +83,7 @@ export function cliSuite(tmd, api, test) {
   test('CLI config: no config found, a config that does not load, an invalid config: exit 2', async () => {
     const none = await tmd(['check'], mkdtempSync(join(tmpdir(), 'tmd-none-')))
     assert.equal(none.code, 2)
-    assert.match(none.err, /no typed-markdown\.config\.js in .* or above; run tmd init/)
+    assert.match(none.err, /no typed-markdown\.config\.js or typed-markdown\.config\.mjs in .* or above; run tmd init/)
     const broken = await tmd(['check'], project({ [CONFIG]: 'export default {\n' }))
     assert.equal(broken.code, 2)
     const invalid = await tmd(['check'], project({ [CONFIG]: "export default { kinds: { a: { match: '/x', schema: null } } }\n" }))
@@ -357,14 +358,33 @@ export function cliSuite(tmd, api, test) {
 
   test('CLI init: writes a config that loads; a second init exits 2', async () => {
     const root = mkdtempSync(join(tmpdir(), 'tmd-init-'))
-    assert.deepEqual(await tmd(['init'], root), { code: 0, out: `wrote ${CONFIG}\n`, err: '' })
-    assert.ok(existsSync(join(root, CONFIG)))
+    assert.deepEqual(await tmd(['init'], root), { code: 0, out: `wrote ${INIT_CONFIG}\n`, err: '' })
+    assert.ok(existsSync(join(root, INIT_CONFIG)))
     assert.deepEqual(await tmd(['check'], root), { code: 0, out: '', err: '' })
     mkdirSync(join(root, 'docs', 'notes'), { recursive: true })
     writeFileSync(join(root, 'docs/notes/a.md'), '# A\n\n## Summary\n\nText.\n\n## Details\n\n- **Owner:** `ana`\n')
     assert.deepEqual(await tmd(['check'], root), { code: 0, out: '', err: '' })
     const again = await tmd(['init'], root)
     assert.equal(again.code, 2)
-    assert.match(again.err, /already exists/)
+    assert.match(again.err, /typed-markdown\.config\.mjs already exists/)
+  })
+
+  test('CLI init: the config loads in a package whose type is commonjs', async () => {
+    const root = project({ 'package.json': '{ "name": "app", "type": "commonjs" }\n' })
+    assert.equal((await tmd(['init'], root)).code, 0)
+    assert.deepEqual(await tmd(['check'], root), { code: 0, out: '', err: '' })
+  })
+
+  test('CLI init: an existing typed-markdown.config.js is not overwritten', async () => {
+    const root = project({ [CONFIG]: 'export default { kinds: {} }\n' })
+    assert.deepEqual(await tmd(['init'], root), { code: 2, out: '', err: `tmd: ${CONFIG} already exists\n` })
+    assert.equal(existsSync(join(root, INIT_CONFIG)), false)
+  })
+
+  test('CLI config: a directory with both config names exits 2', async () => {
+    const root = project({ [CONFIG]: 'export default { kinds: {} }\n', [INIT_CONFIG]: 'export default { kinds: {} }\n' })
+    const r = await tmd(['check'], root)
+    assert.equal(r.code, 2)
+    assert.match(r.err, /has both typed-markdown\.config\.js and typed-markdown\.config\.mjs; keep one/)
   })
 }

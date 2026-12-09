@@ -612,7 +612,7 @@ Definition of done (7.5) for phase 4:
 
 **Design** (approved by the user before the build).
 
-1. **Config.** `typed-markdown.config.js`; the project root is its directory, found from the working directory
+1. **Config.** `typed-markdown.config.js` (or `.mjs`, since 0.1.1); the project root is its directory, found from the working directory
    upwards or given with `--config`. The default export is `{ kinds: { <name>: { match, schema } } }` or a function
    that takes the combinators and returns it, so a config works with the bundled CLI and no `node_modules`. The kind
    name is what `ref()` names. An invalid config is a `ConfigError` (exit 2).
@@ -720,6 +720,20 @@ It also runs `npm pkg fix` on a copy of `package.json` and expects no change: `n
 `tmd`. The entry is now `src/bin.js`.
 Mutants: 13 for `cmdHook`, all killed; two recorded as equivalent (the unmatched-file early return, which only saves
 reading the project; stdin decoding of a multi-byte character split across chunks).
+
+### 0.1.1: the config in a CommonJS package (2026-12-09)
+
+**Found after the 0.1.0 publish**, installing the package into a new project: npm 11's `npm init -y` writes
+`"type": "commonjs"`, so Node loads the `typed-markdown.config.js` that `tmd init` writes (ESM, `export default`) as
+CommonJS and every command exits 2 with `Unexpected token 'export'`. Without a `"type"` field it loads, with a
+`MODULE_TYPELESS_PACKAGE_JSON` warning on every run. The CLI suite missed it: its temporary directories have no
+`package.json`.
+
+**Fix** (asked for by the user). `findConfig` also finds `typed-markdown.config.mjs`, which Node reads as ESM whatever
+the package's type; a directory with both names is a `ConfigError`. `tmd init` writes `.mjs` and refuses when either
+name exists. `CONFIG_NAME` stays `typed-markdown.config.js`; `CONFIG_NAMES` lists both. New CLI cases: init in a
+`"type": "commonjs"` package then `check` exits 0, init next to an existing `.js`, both names. Three new mutants,
+all killed (227 in total).
 
 ### Phase 6: agent side and genericity
 

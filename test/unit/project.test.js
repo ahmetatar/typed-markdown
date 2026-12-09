@@ -236,6 +236,10 @@ test('findConfig: the nearest config in the directory or above it', () => {
   assert.equal(findConfig(join(root, 'a', 'b')), join(root, CONFIG_NAME))
   assert.equal(findConfig(root), join(root, CONFIG_NAME))
   assert.equal(findConfig(tmp()), undefined)
+  const mjs = project({ 'typed-markdown.config.mjs': 'export default { kinds: {} }\n', 'a/x.md': '' })
+  assert.equal(findConfig(join(mjs, 'a')), join(mjs, 'typed-markdown.config.mjs'))
+  const both = project({ [CONFIG_NAME]: '', 'typed-markdown.config.mjs': '' })
+  assert.throws(() => findConfig(both), (e) => e instanceof ConfigError && /has both/.test(e.message))
 })
 
 test('loadConfig: the root is the config directory; a missing, broken or default-less config is a ConfigError', async () => {

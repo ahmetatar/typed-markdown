@@ -35,11 +35,12 @@ prose are text. There is no frontmatter: the title is the `#` heading.
 
 ```sh
 npm install --save-dev typed-markdown
-npx tmd init        # writes typed-markdown.config.js with one example kind
+npx tmd init        # writes typed-markdown.config.mjs with one example kind
 npx tmd check       # checks every matched file; exit 0 clean, 1 document errors, 2 usage or config error
 ```
 
-`typed-markdown.config.js` maps files to schemas. Its default export is the config, or a function that receives the
+`typed-markdown.config.mjs` (or `typed-markdown.config.js` in a package with `"type": "module"`) maps files to
+schemas. Its default export is the config, or a function that receives the
 combinators:
 
 ```js

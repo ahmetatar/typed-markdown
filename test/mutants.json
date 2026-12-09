@@ -1523,6 +1523,30 @@
       "name": "findConfig: the nearest config"
     },
     {
+      "id": "project-findconfig-both-allowed",
+      "file": "src/project.js",
+      "find": "    if (found.length > 1) throw",
+      "replace": "    if (false) throw",
+      "test": "test/unit/project.test.js",
+      "name": "findConfig: the nearest config"
+    },
+    {
+      "id": "project-findconfig-js-only",
+      "file": "src/project.js",
+      "find": "export const CONFIG_NAMES = [CONFIG_NAME, 'typed-markdown.config.mjs']",
+      "replace": "export const CONFIG_NAMES = [CONFIG_NAME]",
+      "test": "test/unit/project.test.js",
+      "name": "findConfig: the nearest config"
+    },
+    {
+      "id": "cli-init-writes-js",
+      "file": "src/cli.js",
+      "find": "const INIT_NAME = 'typed-markdown.config.mjs'",
+      "replace": "const INIT_NAME = 'typed-markdown.config.js'",
+      "test": "test/unit/cli.test.js",
+      "name": "CLI init:"
+    },
+    {
       "id": "project-load-nodefault",
       "file": "src/project.js",
       "find": "if (!('default' in mod)) throw",
@@ -1629,7 +1653,7 @@
     {
       "id": "cli-init-overwrites",
       "file": "src/cli.js",
-      "find": "  if (existsSync(file)) throw new UsageError(`${CONFIG_NAME} already exists`)\n",
+      "find": "  if (existing !== undefined) throw new UsageError(`${existing} already exists`)\n",
       "replace": "",
       "test": "test/unit/cli.test.js",
       "name": "CLI init:"
