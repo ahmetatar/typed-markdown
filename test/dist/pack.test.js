@@ -77,6 +77,16 @@ test('pack: the tarball holds exactly the package files', () => {
   assert.deepEqual(info.files.map((/** @type {{ path: string }} */ f) => f.path).sort(), want.sort())
 })
 
+test('pack: package.json needs no correction from npm (npm publish drops a bin it has to correct)', () => {
+  const fix = join(dir, 'fix')
+  mkdirSync(fix)
+  const pkg = readFileSync(join(root, 'package.json'), 'utf8')
+  writeFileSync(join(fix, 'package.json'), pkg)
+  const r = run(npm, ['pkg', 'fix'], fix)
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(readFileSync(join(fix, 'package.json'), 'utf8'), pkg)
+})
+
 test('pack: the installed tmd checks a project whose config imports typed-markdown', () => {
   const clean = run(tmd, ['check', 'notes/a.md'], app)
   assert.deepEqual([clean.status, clean.stdout, clean.stderr], [0, '', ''])

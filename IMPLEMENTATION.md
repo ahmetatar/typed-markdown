@@ -715,6 +715,9 @@ depend on phase 6 and 7 (examples, agent side) come with a later release.
 **Tests.** The CLI suite has seven `hook` cases (in-process, `src/bin.js`, `dist/cli.mjs`). `test/dist/pack.test.js`
 packs the tarball, compares its file list with a hand-written one, installs it offline into an empty project, and
 runs the installed `tmd check` and `tmd hook`, both entries, and `tsc` on a TypeScript consumer with no `@types`.
+It also runs `npm pkg fix` on a copy of `package.json` and expects no change: `npm publish` (npm 11) dropped the
+`bin` entry `./src/bin.js` as "invalid" while `npm pack` kept it, so the first publish attempt would have shipped no
+`tmd`. The entry is now `src/bin.js`.
 Mutants: 13 for `cmdHook`, all killed; two recorded as equivalent (the unmatched-file early return, which only saves
 reading the project; stdin decoding of a multi-byte character split across chunks).
 

@@ -26,7 +26,7 @@
     "node": ">=20"
   },
   "bin": {
-    "tmd": "./src/bin.js"
+    "tmd": "src/bin.js"
   },
   "types": "./dist/types/index.d.ts",
   "exports": {
