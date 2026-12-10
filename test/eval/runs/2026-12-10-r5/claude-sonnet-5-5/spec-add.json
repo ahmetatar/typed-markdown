@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-10-r5",
+  "task": "spec-add",
+  "kind": "spec",
+  "model": "claude-sonnet-5-5",
+  "rounds": [
+    {
+      "prompt": "You are working in a project whose Markdown documents are checked by typed-markdown. The file `examples/features/orders/spec.md` must follow this format card exactly.\n\n<format-card>\n# Format: spec\n\nWrite the document in plain GitHub Markdown with this structure. Only the parts marked \"free Markdown\" may hold anything else.\n\n## Structure\n\n- The first line is the title: `# ` then text.\n- Then these sections, in this order, with exactly these titles:\n  - `## Goal`: free Markdown.\n  - `## Scope`: a bullet list of fields, one per line, in this order:\n    - `**In:**` then text.\n    - `**Out:**` then text.\n  - `## Contracts`: a bullet list; each item is text.\n  - `## Edge cases and errors`: a bullet list; each item is text.\n  - `## Stop and ask`: a bullet list; each item is text.\n  - `## Acceptance criteria`: entries (at least 1), each:\n    - A `###` heading: a value in backticks matching /^AC-\\d{2}$/, then text.\n    - Then a bullet list of fields, in this order:\n      - `**Type:**` then one of `e2e`, `integration`, `unit`, `manual`, in backticks.\n      - `**Run:**` then a shell command in backticks (optional).\n      - `**Tests:**` then file paths in backticks, relative to the project root, separated by \", \" (optional).\n    - Then: paragraphs, one per step, each starting with one of **Given**, **When**, **Then**, **And**, then text.\n\n## Rules\n\n- Write ids, choices, paths, commands and references in backticks, as in `AC-01`. Separate several with \", \".\n- Write a field as a list item \"- **Label:** value\": the label in bold with the colon inside, then one space.\n- A heading with an id starts with the id in backticks, then one space and the title.\n- Put one blank line between blocks. An HTML comment on a line of its own is ignored.\n- When you edit a document, change only what you were asked to change, and copy every other line as it is.\n\n## Example\n\n```markdown\n# Title\n\n## Goal\n\nText.\n\n## Scope\n\n- **In:** Text\n- **Out:** Text\n\n## Contracts\n\n- Text\n\n## Edge cases and errors\n\n- Text\n\n## Stop and ask\n\n- Text\n\n## Acceptance criteria\n\n### `AC-01` Text\n\n- **Type:** `e2e`\n- **Run:** `command`\n- **Tests:** `path/to/file`\n\n**Given** Text\n\n**When** Text\n\n**Then** Text\n\n**And** Text\n```\n</format-card>\n\nThe current content of `examples/features/orders/spec.md`:\n\n````markdown\n# Look up an order\n\n## Goal\n\nClients read an order by its id. The plan's scope: GET /orders/:id returns the order, 404 for an unknown id.\n\n## Scope\n\n- **In:** GET /orders/:id for the orders the API starts with.\n- **Out:** listing or searching orders, creating orders (feature `create-order`).\n\n## Contracts\n\n- `GET /orders/:id` for a known id → 200, `{ \"id\": \"<id>\", \"status\": \"<status>\", \"total\": <total> }`.\n- `GET /orders/:id` for an unknown id → 404, `{ \"error\": \"order not found\" }`.\n\n## Edge cases and errors\n\n- An id with no order behind it: 404, same error.\n\n## Stop and ask\n\n- Orders need an owner check before they are shown (that needs accounts: a question for the human).\n\n## Acceptance criteria\n\n### `AC-01` A known order is returned\n\n- **Type:** `integration`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/get.test.js`\n\n**Given** the API starts with the order \"o-1\"\n\n**When** a client sends GET /orders/o-1\n\n**Then** the response is 200 with that order\n\n### `AC-02` An unknown id gives 404\n\n- **Type:** `integration`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/not-found.test.js`\n\n**Given** the API has no order \"o-404\"\n\n**When** a client sends GET /orders/o-404\n\n**Then** the response is 404 with { \"error\": \"order not found\" }\n````\n\nTask: Add a third acceptance criterion, \"A malformed id gives 400\": a unit test run with node --test, in\ntests/orders/bad-id.test.js. Given the API is running, when a client sends GET /orders/%zz, then the response is 400\nwith { \"error\": \"malformed id\" }.\n\nReply with the complete content of `examples/features/orders/spec.md` in one fenced block that opens with ````markdown (four backticks) and closes with ````, and nothing else.",
+      "reply": "````markdown\n# Look up an order\n\n## Goal\n\nClients read an order by its id. The plan's scope: GET /orders/:id returns the order, 404 for an unknown id.\n\n## Scope\n\n- **In:** GET /orders/:id for the orders the API starts with.\n- **Out:** listing or searching orders, creating orders (feature `create-order`).\n\n## Contracts\n\n- `GET /orders/:id` for a known id → 200, `{ \"id\": \"<id>\", \"status\": \"<status>\", \"total\": <total> }`.\n- `GET /orders/:id` for an unknown id → 404, `{ \"error\": \"order not found\" }`.\n\n## Edge cases and errors\n\n- An id with no order behind it: 404, same error.\n\n## Stop and ask\n\n- Orders need an owner check before they are shown (that needs accounts: a question for the human).\n\n## Acceptance criteria\n\n### `AC-01` A known order is returned\n\n- **Type:** `integration`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/get.test.js`\n\n**Given** the API starts with the order \"o-1\"\n\n**When** a client sends GET /orders/o-1\n\n**Then** the response is 200 with that order\n\n### `AC-02` An unknown id gives 404\n\n- **Type:** `integration`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/not-found.test.js`\n\n**Given** the API has no order \"o-404\"\n\n**When** a client sends GET /orders/o-404\n\n**Then** the response is 404 with { \"error\": \"order not found\" }\n\n### `AC-03` A malformed id gives 400\n\n- **Type:** `unit`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/bad-id.test.js`\n\n**Given** the API is running\n\n**When** a client sends GET /orders/%zz\n\n**Then** the response is 400 with { \"error\": \"malformed id\" }\n````",
+      "meta": {
+        "modelUsage": [
+          "claude-sonnet-5-5"
+        ],
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 375,
+          "cache_read_input_tokens": 1742,
+          "output_tokens": 618,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 375,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 618,
+              "cache_read_input_tokens": 1742,
+              "cache_creation_input_tokens": 375,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 375
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "durationMs": 4871
+      },
+      "document": "# Look up an order\n\n## Goal\n\nClients read an order by its id. The plan's scope: GET /orders/:id returns the order, 404 for an unknown id.\n\n## Scope\n\n- **In:** GET /orders/:id for the orders the API starts with.\n- **Out:** listing or searching orders, creating orders (feature `create-order`).\n\n## Contracts\n\n- `GET /orders/:id` for a known id → 200, `{ \"id\": \"<id>\", \"status\": \"<status>\", \"total\": <total> }`.\n- `GET /orders/:id` for an unknown id → 404, `{ \"error\": \"order not found\" }`.\n\n## Edge cases and errors\n\n- An id with no order behind it: 404, same error.\n\n## Stop and ask\n\n- Orders need an owner check before they are shown (that needs accounts: a question for the human).\n\n## Acceptance criteria\n\n### `AC-01` A known order is returned\n\n- **Type:** `integration`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/get.test.js`\n\n**Given** the API starts with the order \"o-1\"\n\n**When** a client sends GET /orders/o-1\n\n**Then** the response is 200 with that order\n\n### `AC-02` An unknown id gives 404\n\n- **Type:** `integration`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/not-found.test.js`\n\n**Given** the API has no order \"o-404\"\n\n**When** a client sends GET /orders/o-404\n\n**Then** the response is 404 with { \"error\": \"order not found\" }\n\n### `AC-03` A malformed id gives 400\n\n- **Type:** `unit`\n- **Run:** `node --test`\n- **Tests:** `tests/orders/bad-id.test.js`\n\n**Given** the API is running\n\n**When** a client sends GET /orders/%zz\n\n**Then** the response is 400 with { \"error\": \"malformed id\" }\n",
+      "report": "",
+      "codes": []
+    }
+  ],
+  "valid": true,
+  "mismatches": [],
+  "success": true
+}

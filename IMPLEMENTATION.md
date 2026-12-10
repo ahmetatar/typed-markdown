@@ -855,6 +855,87 @@ Definition of done (7.5) for phase 6:
   - Every error code that models failed to fix within N rounds has a rewritten message, and the run is repeated for
     those tasks.
 
+#### Phase 7 record (2026-12-10)
+
+**Design** (the choices, runners and N decided by the user before the first run; the task set and the scoring were
+fixed in `test/eval/` before it).
+
+1. **The contested format choices.** The plan never named the "two contested format choices"; the user picked four
+   to measure, each with the error codes that mean a document broke it (`CHOICES` in `test/eval/tasks.js`):
+   values in backticks (`missing-token`, `token-extra`), heading ids in backticks (`heading-token`), labels as
+   `**Label:**` (`label-format`) and token lists separated by `, ` (`token-separator`). The evaluation measures how
+   often models break each rule against the format as it is; it does not build an alternative format to compare
+   with, since that would change `src/`. Rule fixed before the run: a choice whose errors every model fixed within N
+   stays as it is. A choice whose errors a model left unfixed gets its message rewritten and those tasks run again
+   (the exit check); if that still fails, the choice goes back to the user, with the numbers, before any format
+   change.
+2. **Tasks:** twelve, three per example kind (adr, rfc, runbook, and the spec of `examples/features/`): write a new
+   document, add to one (a field, a table row and a checklist item, a repeat entry), change values in one. Each
+   instruction gives the facts in plain words, not in the format, and quotes commands, paths and ids exactly. Each
+   task has an expected value: exact for every token, free (any present text) for titles and prose the model words
+   itself, and for an edit the rest of the document's value as it was. A hand-written reference document per task
+   in `test/eval/reference/` passes its task, and for every edit the unchanged file fails it (offline tests), so
+   every task is solvable and its check is not vacuous.
+3. **Loop, N = 3 replies** (the first and two fix rounds). Each prompt: the kind's card (`tmd card <kind>`), the file
+   as it is (for an edit) or that it does not exist, the instruction, and for a fix round the model's last version and
+   what `tmd check <file>` printed (the human output, the same text the plugin's hook shows; not `--json`, so a
+   computed fix is not passed on). The reply must hold the whole file in a ````` ````markdown ````` block. A reply
+   with no such block counts as a round with the code `no-document`. The file is checked in a fresh copy of
+   `examples/` with a config for the four kinds, so paths and references are checked too. A run succeeds when the
+   check is clean and the file reads to the expected value; a clean file with the wrong value ends the run (the check
+   has nothing to send back) and counts as "valid but task not done".
+4. **Models and runners:** `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5` through `claude -p` (no tools,
+   a one-line system prompt, no settings, MCP servers or session); `gpt-6.2-sol` and `gemini-4-neon` through the
+   GitHub Copilot CLI (`copilot -p`, no tools, custom instructions or built-in MCP servers; Copilot's own agent
+   system prompt cannot be removed). Each call is a new conversation in an empty directory. Neither CLI sets the
+   temperature, and each task runs once per model, so a result is one sample.
+5. **Files:** `tasks.js` (task set, N, choices, value matcher), `harness.js` (project copy, prompt, reply parser,
+   loop, summary and tables), `runners.js`, `run.js` (all runs, resumable, one JSON record per run in
+   `test/eval/runs/<date>/<model>/<task>.json` with every prompt, reply and check output), `report.js` (the tables
+   for `RESULTS.md`), `eval.test.js` (offline, part of `npm test`).
+
+**Results of the first run** (2026-12-10, [test/eval/RESULTS.md](test/eval/RESULTS.md)): 60 runs, 62 replies. 58 of 60 first
+replies were valid; the two that were not (`missing-path`) were fixed in the second reply. No reply broke any of the
+four contested choices. 53 runs succeeded; 7 were valid but did not finish the task (`spec-write` for all five
+models, where the expected value is stricter than the instruction's wording; GPT's `spec-add` and `spec-change`,
+which also put backticks around text they were not asked to touch).
+
+**Decisions.**
+
+1. All four contested choices stay as they are (the rule fixed before the run). No error code was left unfixed, so no
+   message was rewritten.
+2. From the first run's findings (the user asked for them to be fixed, 2026-12-10):
+   - `src/card.js`: a path's description says what it is relative to ("relative to this file's directory" or "the
+     project root"); both check errors of the first run came from a root path where the file's directory was meant.
+     The template's comments use the same description.
+   - `src/card.js`: a new rule, "When you edit a document, change only what you were asked to change, and copy every
+     other line as it is", against GPT putting backticks around text it was not asked to touch.
+   - `spec-write`'s instruction: AC-01's outcome is one clause, and the command is "exactly node --test (with no
+     arguments)". Its expected value did not change; the wording now has one reading. The reference document follows
+     the new wording.
+3. Second run (`runs/2026-12-10-r2/`, every task with every model again): 60 of 60 runs succeeded on the first
+   reply. Three more runs of the same setup (r3–r5, asked for by the user to see whether the problems come back):
+   180 of 180 first replies valid, 179 runs succeeded, no `missing-path`, no edit touching text it was not asked to,
+   no contested choice broken. The one failure (haiku, `runbook-change`, r3) left the old alert name in a symptom
+   line: a missed part of the task in free text, which the check cannot see.
+
+Definition of done (7.5) for phase 7:
+
+1. `npm test`: 1050 tests pass, 0 todo (30 new in `test/eval/eval.test.js`; the card test now also covers the path
+   descriptions and the edit rule).
+2. `npx tsc --noEmit` passes (now also over `test/eval/`).
+3. `node scripts/mutate.mjs`: 256 mutants (17 new: on the matcher, a task's expected value, the loop, the project
+   copy, the reply parser, the summary and the claude runner, plus the card's path description and edit rule), 0
+   survived.
+4. Coverage of `src/`: lines 99.98%, branches 99.85%, functions 100%; `card.js` 100%. The gaps are the three in `read.js` from the phase 3 record.
+5. Traceability and error-catalogue meta-tests pass.
+6. No test was weakened or deleted.
+7. Not tested offline: the CLIs themselves (`modelFor` spawns them; only the command lines and the output parser are
+   tested), `run.js` and `report.js` (scripts around the tested functions). Each task ran once per model, with the
+   CLIs' default temperature, so the numbers are one sample each. Invented: the task set, the reference documents
+   and the fake model replies in the tests.
+8. Decisions above.
+
 ### Phase 8: release
 
 - User-facing README, `docs/errors.md`, CHANGELOG, `dist/`, version 0.1.0.

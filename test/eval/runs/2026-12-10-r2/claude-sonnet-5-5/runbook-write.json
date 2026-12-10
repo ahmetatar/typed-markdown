@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-10-r2",
+  "task": "runbook-write",
+  "kind": "runbook",
+  "model": "claude-sonnet-5-5",
+  "rounds": [
+    {
+      "prompt": "You are working in a project whose Markdown documents are checked by typed-markdown. The file `examples/runbook/orders-db-disk-full.md` must follow this format card exactly.\n\n<format-card>\n# Format: runbook\n\nWrite the document in plain GitHub Markdown with this structure. Only the parts marked \"free Markdown\" may hold anything else.\n\n## Structure\n\n- The first line is the title: `# ` then text.\n- Then the intro: one paragraph of text.\n- Then these sections, in this order, with exactly these titles:\n  - `## Details`: a bullet list of fields, one per line, in this order:\n    - `**Service:**` then a value in backticks.\n    - `**Owner:**` then a value in backticks.\n    - `**Severity:**` then one of `sev1`, `sev2`, `sev3`, in backticks.\n    - `**Alert:**` then a value in backticks (optional).\n  - `## Symptoms`: a bullet list (at least 1); each item is text.\n  - `## Steps`: entries (at least 1), each:\n    - A `###` heading: a value in backticks matching /^S\\d+$/, then text.\n    - Then a bullet list of fields, in this order:\n      - `**Run:**` then a shell command in backticks.\n      - `**Expect:**` then text.\n    - Then (optional): free Markdown.\n  - `## Rollback`: one fenced code block with the language `sh`.\n  - `## Escalation`: a table with exactly these columns: | Contact | When |. One row per item:\n    - Contact: a value in backticks.\n    - When: text.\n\n## Rules\n\n- Write ids, choices, paths, commands and references in backticks, as in `AC-01`. Separate several with \", \".\n- Write a field as a list item \"- **Label:** value\": the label in bold with the colon inside, then one space.\n- A heading with an id starts with the id in backticks, then one space and the title.\n- Put one blank line between blocks. An HTML comment on a line of its own is ignored.\n- When you edit a document, change only what you were asked to change, and copy every other line as it is.\n\n## Example\n\n````markdown\n# Orders API returns 5xx\n\nWhen this runbook applies, in one paragraph.\n\n## Details\n\n- **Service:** `orders-api`\n- **Owner:** `team-orders`\n- **Severity:** `sev1`\n- **Alert:** `OrdersApi5xxRate`\n\n## Symptoms\n\n- What the on-call engineer sees.\n\n## Steps\n\n### `S1` Check the health endpoint\n\n- **Run:** `curl -fsS https://orders.internal/health`\n- **Expect:** What the command prints when all is well.\n\nWhat to do when the output differs.\n\n## Rollback\n\n```sh\nkubectl rollout undo deployment/orders-api\n```\n\n## Escalation\n\n| Contact | When |\n| --- | --- |\n| `team-orders` | The steps did not help within 30 minutes. |\n````\n</format-card>\n\n`examples/runbook/orders-db-disk-full.md` does not exist yet.\n\nTask: Write a new runbook, \"Orders database disk almost full\", for when the orders database's disk is more than\n85% full. Service orders-db, owned by team-database, severity sev2, alert OrdersDbDiskUsage. Symptoms: the alert\nfires; order writes fail with \"could not extend file\". Steps, in order:\n1. Check the disk usage: run df -h /var/lib/postgresql and expect use below 85%.\n2. Find the largest tables: run psql \"$ORDERS_DB_URL\" -c \"select relname from pg_statio_user_tables order by pg_total_relation_size(relid) desc limit 5\"\n   and expect webhook_deliveries not to be first. If it is first, go on with step 3.\n3. Stop the webhook worker: run kubectl scale deployment/webhook-worker --replicas=0 and expect no worker pods.\nTo undo the steps, run kubectl scale deployment/webhook-worker --replicas=2. Escalate to team-database when the disk\nis above 95%, and to team-orders when webhook_deliveries is the largest table.\n\nReply with the complete content of `examples/runbook/orders-db-disk-full.md` in one fenced block that opens with ````markdown (four backticks) and closes with ````, and nothing else.",
+      "reply": "````markdown\n# Orders database disk almost full\n\nUse this runbook when the disk of the orders database is more than 85% full, usually because the alert OrdersDbDiskUsage fired or order writes started failing.\n\n## Details\n\n- **Service:** `orders-db`\n- **Owner:** `team-database`\n- **Severity:** `sev2`\n- **Alert:** `OrdersDbDiskUsage`\n\n## Symptoms\n\n- The OrdersDbDiskUsage alert fires.\n- Order writes fail with \"could not extend file\".\n\n## Steps\n\n### `S1` Check the disk usage\n\n- **Run:** `df -h /var/lib/postgresql`\n- **Expect:** Disk use is below 85%.\n\n### `S2` Find the largest tables\n\n- **Run:** `psql \"$ORDERS_DB_URL\" -c \"select relname from pg_statio_user_tables order by pg_total_relation_size(relid) desc limit 5\"`\n- **Expect:** webhook_deliveries is not the first table in the list.\n\nIf webhook_deliveries is first, go on with step S3.\n\n### `S3` Stop the webhook worker\n\n- **Run:** `kubectl scale deployment/webhook-worker --replicas=0`\n- **Expect:** No webhook worker pods are running.\n\n## Rollback\n\n```sh\nkubectl scale deployment/webhook-worker --replicas=2\n```\n\n## Escalation\n\n| Contact | When |\n| --- | --- |\n| `team-database` | The disk is above 95%. |\n| `team-orders` | webhook_deliveries is the largest table. |\n````",
+      "meta": {
+        "modelUsage": [
+          "claude-sonnet-5-5"
+        ],
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 2005,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 801,
+          "output_tokens_details": {
+            "thinking_tokens": 278
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2005,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 801,
+              "cache_read_input_tokens": 0,
+              "cache_creation_input_tokens": 2005,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2005
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "durationMs": 5800
+      },
+      "document": "# Orders database disk almost full\n\nUse this runbook when the disk of the orders database is more than 85% full, usually because the alert OrdersDbDiskUsage fired or order writes started failing.\n\n## Details\n\n- **Service:** `orders-db`\n- **Owner:** `team-database`\n- **Severity:** `sev2`\n- **Alert:** `OrdersDbDiskUsage`\n\n## Symptoms\n\n- The OrdersDbDiskUsage alert fires.\n- Order writes fail with \"could not extend file\".\n\n## Steps\n\n### `S1` Check the disk usage\n\n- **Run:** `df -h /var/lib/postgresql`\n- **Expect:** Disk use is below 85%.\n\n### `S2` Find the largest tables\n\n- **Run:** `psql \"$ORDERS_DB_URL\" -c \"select relname from pg_statio_user_tables order by pg_total_relation_size(relid) desc limit 5\"`\n- **Expect:** webhook_deliveries is not the first table in the list.\n\nIf webhook_deliveries is first, go on with step S3.\n\n### `S3` Stop the webhook worker\n\n- **Run:** `kubectl scale deployment/webhook-worker --replicas=0`\n- **Expect:** No webhook worker pods are running.\n\n## Rollback\n\n```sh\nkubectl scale deployment/webhook-worker --replicas=2\n```\n\n## Escalation\n\n| Contact | When |\n| --- | --- |\n| `team-database` | The disk is above 95%. |\n| `team-orders` | webhook_deliveries is the largest table. |\n",
+      "report": "",
+      "codes": []
+    }
+  ],
+  "valid": true,
+  "mismatches": [],
+  "success": true
+}

@@ -14,7 +14,7 @@ const md = (lines) => lines.join('\n')
  * @param {(name: string, fn: () => void | Promise<void>) => unknown} test
  */
 export function writeSuite(api, test) {
-  const { doc, sections, section, heading, repeat, fields, token, tokens, oneOf, text, prose, list, checklist, steps, table, code, command } = api
+  const { doc, sections, section, heading, repeat, fields, token, tokens, oneOf, text, prose, list, checklist, steps, table, code, command, path, paths } = api
   const { print, format, get, set, example, template, card, read, check, DocumentError } = api
 
   const specS = doc({
@@ -537,6 +537,7 @@ export function writeSuite(api, test) {
       '- Write a field as a list item "- **Label:** value": the label in bold with the colon inside, then one space.',
       '- A heading with an id starts with the id in backticks, then one space and the title.',
       '- Put one blank line between blocks. An HTML comment on a line of its own is ignored.',
+      '- When you edit a document, change only what you were asked to change, and copy every other line as it is.',
       '- Where a field allows none, write — (an em dash) as its whole value.',
       '',
       '## Example',
@@ -553,6 +554,29 @@ export function writeSuite(api, test) {
     assert.match(card(fenced), /^# Format\n/)
     const choice = doc({ title: text(), sections: sections({ F: fields({ State: oneOf(['open', 'done']) }) }) })
     assert.match(card(choice), /\n    - `\*\*State:\*\*` then one of `open`, `done`, in backticks\.\n/)
+    // A path says what it is relative to (phase 7: models gave a root path where the file's directory was meant).
+    const located = doc({
+      title: text(),
+      sections: sections({
+        F: fields({
+          A: path(),
+          B: path({ relativeTo: 'file' }),
+          C: paths({ exists: true }),
+          D: paths({ relativeTo: 'file', min: 1 }),
+        }),
+      }),
+    })
+    assert.match(
+      card(located),
+      new RegExp(
+        [
+          "    - `\\*\\*A:\\*\\*` then a file path in backticks, relative to the project root\\.",
+          "    - `\\*\\*B:\\*\\*` then a file path in backticks, relative to this file's directory\\.",
+          '    - `\\*\\*C:\\*\\*` then file paths in backticks, relative to the project root, separated by ", "\\.',
+          "    - `\\*\\*D:\\*\\*` then file paths in backticks, relative to this file's directory, separated by \", \" \\(at least 1\\)\\.",
+        ].join('\n'),
+      ),
+    )
   })
 }
 

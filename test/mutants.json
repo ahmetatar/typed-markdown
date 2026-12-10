@@ -1915,6 +1915,142 @@
       "replace": "When: token({ pattern: /^\\d{4}-\\d{2}-\\d{2}$/, example: '2026-12-15' })",
       "test": "test/unit/fixtures.test.js",
       "name": "D-rfc"
+    },
+    {
+      "id": "eval-match-extra-keys-deleted",
+      "file": "test/eval/tasks.js",
+      "find": "  for (const k of Object.keys(obj)) if (!(k in pattern)) out.push(`${at}.${k}: not expected`)\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 match"
+    },
+    {
+      "id": "eval-match-maybe-not-skipped",
+      "file": "test/eval/tasks.js",
+      "find": "    if (p === MAYBE) continue\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 runbook-write: the reference"
+    },
+    {
+      "id": "eval-match-norm-identity",
+      "file": "test/eval/tasks.js",
+      "find": "const norm = (s) => s.replace(/\\s+/g, ' ').trim()",
+      "replace": "const norm = (s) => s",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 match"
+    },
+    {
+      "id": "eval-match-length-boundary",
+      "file": "test/eval/tasks.js",
+      "find": "if (actual.length !== pattern.length)",
+      "replace": "if (actual.length < pattern.length)",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 match"
+    },
+    {
+      "id": "eval-task-rfc-change-question-kept",
+      "file": "test/eval/tasks.js",
+      "find": "      v['Open questions'][1].done = true\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 rfc-change: the reference"
+    },
+    {
+      "id": "eval-loop-break-deleted",
+      "file": "test/eval/harness.js",
+      "find": "        break\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 adr-write: the reference"
+    },
+    {
+      "id": "eval-loop-valid-boundary",
+      "file": "test/eval/harness.js",
+      "find": "if (round.codes.length === 0) {",
+      "replace": "if (round.codes.length <= 1) {",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 loop: the check output goes back"
+    },
+    {
+      "id": "eval-loop-feedback-dropped",
+      "file": "test/eval/harness.js",
+      "find": "      last = { document: round.document, report: round.report }\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 loop: the check output goes back"
+    },
+    {
+      "id": "eval-loop-success-ignores-value",
+      "file": "test/eval/harness.js",
+      "find": "success: valid && mismatches.length === 0",
+      "replace": "success: valid",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 adr-add: the file left as it was"
+    },
+    {
+      "id": "eval-project-setup-deleted",
+      "file": "test/eval/harness.js",
+      "find": "  for (const [file, text] of Object.entries(setup)) write(dir, file, text)\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 adr-add: the reference"
+    },
+    {
+      "id": "eval-extract-fence-length",
+      "file": "test/eval/harness.js",
+      "find": "m[1].length >= fence.length",
+      "replace": "m[1].length > fence.length",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 extractDocument"
+    },
+    {
+      "id": "eval-summary-first-valid-last-round",
+      "file": "test/eval/harness.js",
+      "find": "if (r.rounds[0].codes.length === 0) c.firstValid++",
+      "replace": "if (r.rounds[r.rounds.length - 1].codes.length === 0) c.firstValid++",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 summary"
+    },
+    {
+      "id": "eval-summary-unfixed-first-round",
+      "file": "test/eval/harness.js",
+      "find": "const unfixed = first.filter((r) => broke(r.rounds[r.rounds.length - 1]))",
+      "replace": "const unfixed = first.filter((r) => broke(r.rounds[0]))",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 summary"
+    },
+    {
+      "id": "eval-runner-claude-tools",
+      "file": "test/eval/runners.js",
+      "find": "'-p', '--model', id, '--tools', '',",
+      "replace": "'-p', '--model', id, '--tools', 'default',",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 runners"
+    },
+    {
+      "id": "eval-runner-claude-error-ignored",
+      "file": "test/eval/runners.js",
+      "find": "    if (j.is_error) throw new Error(`claude reported an error: ${j.result}`)\n",
+      "replace": "",
+      "test": "test/eval/eval.test.js",
+      "name": "phase 7 runners"
+    },
+    {
+      "id": "card-path-relative-to-root",
+      "file": "src/card.js",
+      "find": "s.relativeTo === 'file' ?",
+      "replace": "s.relativeTo !== 'file' ?",
+      "test": "test/unit/write.test.js",
+      "name": "API card: structure, rules and the example"
+    },
+    {
+      "id": "card-edit-rule-deleted",
+      "file": "src/card.js",
+      "find": "    '- When you edit a document, change only what you were asked to change, and copy every other line as it is.',\n",
+      "replace": "",
+      "test": "test/unit/write.test.js",
+      "name": "API card: structure, rules and the example"
     }
   ]
 }

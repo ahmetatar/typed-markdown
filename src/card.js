@@ -7,6 +7,9 @@ import { example } from './print.js'
 /** @param {string} v */
 const code = (v) => '`' + v + '`'
 
+/** What a path is relative to. @param {{ relativeTo: 'root' | 'file' }} s */
+const relative = (s) => `relative to ${s.relativeTo === 'file' ? "this file's directory" : 'the project root'}`
+
 /** @param {{ min?: number, max?: number }} s */
 function counted(s) {
   return s.min === undefined && s.max === undefined ? '' : ` (${countRange(s.min, s.max)})`
@@ -27,13 +30,13 @@ export function describeValue(s) {
     case 'command':
       return 'a shell command in backticks'
     case 'path':
-      return 'a file path in backticks'
+      return `a file path in backticks, ${relative(s)}`
     case 'ref':
       return `the id of a ${s.docKind} entry, in backticks`
     case 'tokens':
       return `values in backticks${pattern}, separated by ", "${counted(s)}`
     case 'paths':
-      return `file paths in backticks, separated by ", "${counted(s)}`
+      return `file paths in backticks, ${relative(s)}, separated by ", "${counted(s)}`
     case 'refs':
       return `ids of ${s.docKind} entries in backticks, separated by ", "${counted(s)}`
     case 'text':
@@ -163,6 +166,7 @@ export function card(schema, opts = {}) {
     '- Write a field as a list item "- **Label:** value": the label in bold with the colon inside, then one space.',
     '- A heading with an id starts with the id in backticks, then one space and the title.',
     '- Put one blank line between blocks. An HTML comment on a line of its own is ignored.',
+    '- When you edit a document, change only what you were asked to change, and copy every other line as it is.',
     ...(allowsNone(schema) ? ['- Where a field allows none, write — (an em dash) as its whole value.'] : []),
   ]
   return [
