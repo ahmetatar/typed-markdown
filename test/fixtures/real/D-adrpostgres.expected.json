@@ -1,0 +1,31 @@
+{
+  "file": "examples/adr/0002-store-orders-in-postgresql.md",
+  "side": "canonical",
+  "schema": "examples/adr/schema",
+  "value": {
+    "title": {
+      "md": "Store orders in PostgreSQL",
+      "plain": "Store orders in PostgreSQL"
+    },
+    "Status": {
+      "Status": "accepted",
+      "Date": "2026-11-30",
+      "Deciders": [
+        "ana",
+        "bo"
+      ],
+      "Supersedes": [
+        "0001-store-orders-in-memory.md"
+      ]
+    },
+    "Context": {
+      "md": "The orders API goes to production in January. Orders must survive a restart, and two API processes must see the\nsame orders. The team already runs PostgreSQL 16 for the accounts service and knows how to back it up."
+    },
+    "Decision": {
+      "md": "We will store orders in a PostgreSQL table `orders`, one row per order, written in the request's transaction. The\nschema is changed only by numbered migration files in `db/migrations/`."
+    },
+    "Consequences": {
+      "md": "- Orders survive restarts, and any number of API processes share them.\n- Running the API locally now needs a database; `docker compose up db` starts one.\n- Tests that create orders run against a real database, which makes the suite slower."
+    }
+  }
+}

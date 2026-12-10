@@ -1,5 +1,5 @@
 // Traceability (IMPLEMENTATION.md 7.2): every matrix row M-xx has a deviant and a canonical fixture, every regression
-// R-xx has a fixture, every document in samples/ has a real-document fixture, and every fixture names one of these
+// R-xx has a fixture, every document in examples/ has a real-document fixture, and every fixture names one of these
 // or, in test/fixtures/combinators/, the combinator whose rule it tests (C-<combinator>).
 
 import { test } from 'node:test'
@@ -40,9 +40,11 @@ for (const id of regressions) {
   })
 }
 
-test('trace: every document in samples/ has a real-document fixture', () => {
+test('trace: every document in examples/ has a real-document fixture', () => {
   const covered = new Set(fixtures.filter((f) => f.area === 'real').map((f) => f.expected.file))
-  for (const file of mdFiles(join(ROOT, 'samples'))) assert.ok(covered.has(relative(ROOT, file)), relative(ROOT, file))
+  const docs = mdFiles(join(ROOT, 'examples'))
+  assert.ok(docs.length > 0, 'examples/ has documents')
+  for (const file of docs) assert.ok(covered.has(relative(ROOT, file)), relative(ROOT, file))
 })
 
 test('trace: every fixture names an existing matrix row, regression, real document or combinator', () => {

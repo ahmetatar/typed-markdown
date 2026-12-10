@@ -6,13 +6,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import * as api from '../../src/index.js'
 import { readWithRegions } from '../../src/read.js'
 import { REQUIRED_VALUE } from '../../src/print.js'
-import { COMBINATORS, FIXTURES, loadSchemaModule } from '../cases/fixtures.cases.js'
+import { COMBINATORS, loadSchemaModule, schemaNames } from '../cases/fixtures.cases.js'
 import { VARIANTS, allPaths, assignAt, genDoc, idOf, newValueAt, render } from './gen.js'
 import { rng } from './rng.js'
 
@@ -20,7 +18,7 @@ const FIXED_SEEDS = [1, 2, 3, 4]
 const CASES_PER_SEED = 250 // 4 seeds × 250 = 1000 per law
 const freshSeed = process.env.TMD_SEED ? Number(process.env.TMD_SEED) : randomInt(2 ** 31)
 
-const NAMES = readdirSync(join(FIXTURES, 'schemas')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort()
+const NAMES = schemaNames()
 const SCHEMAS = await Promise.all(NAMES.map(async (n) => ({ name: n, schema: (await loadSchemaModule(n))(/** @type {any} */ (api)) })))
 
 /**

@@ -1,6 +1,6 @@
 {
   "side": "deviant",
-  "schema": "progress",
+  "schema": "examples/features/schemas/progress",
   "errors": [
     {
       "code": "pattern-mismatch",

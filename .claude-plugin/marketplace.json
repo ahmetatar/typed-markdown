@@ -1,0 +1,17 @@
+{
+  "name": "typed-markdown",
+  "owner": {
+    "name": "Ahmet Atar",
+    "url": "https://github.com/ahmetatar"
+  },
+  "metadata": {
+    "description": "The typed-markdown plugin for Claude Code: a check hook and a skill for Markdown documents read against a schema."
+  },
+  "plugins": [
+    {
+      "name": "typed-markdown",
+      "source": "./agent/claude-plugin",
+      "description": "Checks Markdown documents against their typed-markdown schema after every edit, and a skill for writing and fixing them."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
-  "file": "samples/features/orders/tasks.md",
+  "file": "examples/features/orders/tasks.md",
   "side": "canonical",
-  "schema": "tasks",
+  "schema": "examples/features/schemas/tasks",
   "value": {
     "title": {
       "md": "Tasks — orders",

@@ -1,7 +1,7 @@
 {
-  "file": "samples/features/create-order/spec.md",
+  "file": "examples/features/create-order/spec.md",
   "side": "canonical",
-  "schema": "spec",
+  "schema": "examples/features/schemas/spec",
   "value": {
     "title": {
       "md": "Create an order",

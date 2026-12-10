@@ -397,10 +397,10 @@
     {
       "id": "meta-real-doc-uncovered",
       "file": "test/fixtures/real/D-tasks.expected.json",
-      "find": "\"file\": \"samples/features/orders/tasks.md\"",
-      "replace": "\"file\": \"samples/features/orders/progress.md\"",
+      "find": "\"file\": \"examples/features/orders/tasks.md\"",
+      "replace": "\"file\": \"examples/features/orders/progress.md\"",
       "test": "test/meta/trace.test.js",
-      "name": "every document in samples/ has a real-document fixture"
+      "name": "every document in examples/ has a real-document fixture"
     },
     {
       "id": "diag-distance-substitution",
@@ -1819,6 +1819,102 @@
       "test": "test/cli/cli.test.js",
       "name": "bin CLI hook: a matched file with errors",
       "equivalent": "Without it, a multi-byte character split across two stdin chunks would decode wrong; the payloads Claude Code sends fit in one chunk in practice and file paths in the tests are ASCII, so no test can tell it apart without a payload larger than a pipe buffer. Kept for correctness."
+    },
+    {
+      "id": "agent-plugin-skill-drift",
+      "file": "agent/claude-plugin/skills/typed-markdown/SKILL.md",
+      "find": "fix those errors\n  before going on.",
+      "replace": "fix those errors before going on.",
+      "test": "test/agent/agent.test.js",
+      "name": "the plugin skill is a copy of agent/SKILL.md"
+    },
+    {
+      "id": "agent-skill-unknown-command",
+      "file": "agent/SKILL.md",
+      "find": "with `tmd fmt <file>`",
+      "replace": "with `tmd format <file>`",
+      "test": "test/agent/agent.test.js",
+      "name": "every tmd command it names exists"
+    },
+    {
+      "id": "agent-skill-set-example-path",
+      "file": "agent/SKILL.md",
+      "find": "Status.Status '\"accepted\"'",
+      "replace": "Status '\"accepted\"'",
+      "test": "test/agent/agent.test.js",
+      "name": "its tmd set example sets the value it says"
+    },
+    {
+      "id": "agent-skill-npx-version",
+      "file": "agent/SKILL.md",
+      "find": "`npx --yes typed-markdown@0.1 …`",
+      "replace": "`npx --yes typed-markdown …`",
+      "test": "test/agent/agent.test.js",
+      "name": "the npx fallback names this package"
+    },
+    {
+      "id": "agent-hooks-matcher-no-edit",
+      "file": "agent/claude-plugin/hooks/hooks.json",
+      "find": "\"Write|Edit|MultiEdit\"",
+      "replace": "\"Write|MultiEdit\"",
+      "test": "test/agent/agent.test.js",
+      "name": "hooks.json runs tmd hook"
+    },
+    {
+      "id": "agent-hooks-matcher-any",
+      "file": "agent/claude-plugin/hooks/hooks.json",
+      "find": "\"Write|Edit|MultiEdit\"",
+      "replace": "\".*\"",
+      "test": "test/agent/agent.test.js",
+      "name": "hooks.json runs tmd hook"
+    },
+    {
+      "id": "agent-hooks-command-check",
+      "file": "agent/claude-plugin/hooks/hooks.json",
+      "find": "typed-markdown@0.1 hook",
+      "replace": "typed-markdown@0.1 check",
+      "test": "test/agent/agent.test.js",
+      "name": "hooks.json runs tmd hook"
+    },
+    {
+      "id": "agent-plugin-version",
+      "file": "agent/claude-plugin/.claude-plugin/plugin.json",
+      "find": "\"version\": \"0.1.1\"",
+      "replace": "\"version\": \"0.1.0\"",
+      "test": "test/agent/agent.test.js",
+      "name": "plugin.json names the plugin"
+    },
+    {
+      "id": "agent-marketplace-source",
+      "file": ".claude-plugin/marketplace.json",
+      "find": "\"./agent/claude-plugin\"",
+      "replace": "\"./agent\"",
+      "test": "test/agent/agent.test.js",
+      "name": "the marketplace lists the plugin"
+    },
+    {
+      "id": "examples-adr-supersedes-unchecked",
+      "file": "examples/adr/schema.js",
+      "find": "Supersedes: paths({ exists: true,",
+      "replace": "Supersedes: paths({",
+      "test": "test/agent/agent.test.js",
+      "name": "names a superseded file that is gone"
+    },
+    {
+      "id": "examples-runbook-doc-drift",
+      "file": "examples/runbook/orders-api-5xx.md",
+      "find": "- **Expect:** fewer than 180 connections.",
+      "replace": "- **Expect:** fewer than 200 connections.",
+      "test": "test/unit/fixtures.test.js",
+      "name": "D-runbook"
+    },
+    {
+      "id": "examples-rfc-column-renamed",
+      "file": "examples/rfc/schema.js",
+      "find": "Date: token({ pattern: /^\\d{4}-\\d{2}-\\d{2}$/, example: '2026-12-15' })",
+      "replace": "When: token({ pattern: /^\\d{4}-\\d{2}-\\d{2}$/, example: '2026-12-15' })",
+      "test": "test/unit/fixtures.test.js",
+      "name": "D-rfc"
     }
   ]
 }

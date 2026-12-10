@@ -1,0 +1,95 @@
+{
+  "file": "examples/runbook/orders-api-5xx.md",
+  "side": "canonical",
+  "schema": "examples/runbook/schema",
+  "value": {
+    "title": {
+      "md": "Orders API returns 5xx",
+      "plain": "Orders API returns 5xx"
+    },
+    "intro": {
+      "md": "Use this runbook when the orders API answers more than 1% of requests with a 5xx status for five minutes.",
+      "plain": "Use this runbook when the orders API answers more than 1% of requests with a 5xx status for five minutes."
+    },
+    "Details": {
+      "Service": "orders-api",
+      "Owner": "team-orders",
+      "Severity": "sev2",
+      "Alert": "OrdersApi5xxRate"
+    },
+    "Symptoms": [
+      {
+        "md": "The alert `OrdersApi5xxRate` fires in the on-call channel.",
+        "plain": "The alert OrdersApi5xxRate fires in the on-call channel."
+      },
+      {
+        "md": "Merchants report that checkout fails with \"Something went wrong\".",
+        "plain": "Merchants report that checkout fails with \"Something went wrong\"."
+      }
+    ],
+    "Steps": [
+      {
+        "id": "S1",
+        "title": {
+          "md": "Check the health endpoint",
+          "plain": "Check the health endpoint"
+        },
+        "Run": "curl -fsS https://orders.internal/health",
+        "Expect": {
+          "md": "`{\"status\":\"ok\",\"db\":\"ok\"}`",
+          "plain": "{\"status\":\"ok\",\"db\":\"ok\"}"
+        },
+        "body": {
+          "md": "If `db` is not `ok`, the database is the cause: go to `S3`."
+        }
+      },
+      {
+        "id": "S2",
+        "title": {
+          "md": "Look for a recent deploy",
+          "plain": "Look for a recent deploy"
+        },
+        "Run": "kubectl rollout history deployment/orders-api",
+        "Expect": {
+          "md": "no revision from the last hour.",
+          "plain": "no revision from the last hour."
+        },
+        "body": {
+          "md": "A revision from the last hour that lines up with the first errors is the likely cause: run the rollback below."
+        }
+      },
+      {
+        "id": "S3",
+        "title": {
+          "md": "Check the database connections",
+          "plain": "Check the database connections"
+        },
+        "Run": "psql \"$ORDERS_DB_URL\" -c \"select count(*) from pg_stat_activity\"",
+        "Expect": {
+          "md": "fewer than 180 connections.",
+          "plain": "fewer than 180 connections."
+        }
+      }
+    ],
+    "Rollback": {
+      "lang": "sh",
+      "code": "kubectl rollout undo deployment/orders-api\nkubectl rollout status deployment/orders-api --timeout=5m"
+    },
+    "Escalation": [
+      {
+        "Contact": "team-orders",
+        "When": {
+          "md": "The steps did not explain the errors within 30 minutes.",
+          "plain": "The steps did not explain the errors within 30 minutes."
+        }
+      },
+      {
+        "Contact": "team-database",
+        "When": {
+          "md": "`S1` or `S3` points at the database.",
+          "plain": "S1 or S3 points at the database."
+        }
+      }
+    ]
+  }
+}

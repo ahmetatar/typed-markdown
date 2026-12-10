@@ -43,7 +43,7 @@ produces an error with its line number. There is no "unknown, skip it". Each of 
 rule: keys must match exactly (`Owners` → "unknown field, did you mean `Owner`?"), a real AST puts fenced and
 commented headings in their own nodes, and no hand-rolled YAML reader is involved.
 
-**Syntax is plain GFM** with the token rule from "Decided" below. See [samples/features/](samples/features/) for the
+**Syntax is plain GFM** with the token rule from "Decided" below. See [examples/features/](examples/features/) for the
 format and [IMPLEMENTATION.md](IMPLEMENTATION.md) for the schema API.
 
 **Built from the same schema:**
@@ -89,7 +89,7 @@ Settle this before building.
   writes a schema file.
 - **Schemas are written in JS, with no JSON export:** the engine runs on Node anyway, custom checks are functions,
   and `.d.ts` gives autocomplete. A JSON form would be a second source with no consumer yet.
-- Sample docs in this format: [samples/features/](samples/features/). Phase 0 is approving how they look on GitHub.
+- Sample docs in this format: [examples/features/](examples/features/). Phase 0 is approving how they look on GitHub.
 
 ## Open questions for the next session
 

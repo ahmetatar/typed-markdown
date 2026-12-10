@@ -1,7 +1,8 @@
 # Implementation plan
 
 The plan agreed on 2026-12-08. Why each decision was made: [DESIGN.md](DESIGN.md) ("Decided"). The target format:
-[samples/features/](samples/features/).
+[examples/features/](examples/features/) (`samples/features/` until 2026-12-10; the records before phase 6 use that
+name).
 
 Work through the phases in order. A phase is done only when the definition of done (section 7.5) and its own exit checks pass. Decisions marked
 **proposed** are a starting point: the user confirms or changes them in phase 2, and the outcome is recorded here.
@@ -56,9 +57,9 @@ src/
 agent/
   SKILL.md         generic: card → write → check → fix
   claude-plugin/   plugin.json, skills/, hooks/hooks.json (PostToolUse → tmd hook)
-examples/          schemas + sample docs: adr, rfc, runbook, spec-with-acs
+examples/          schemas + documents: adr, rfc, runbook, features (plan, spec, tasks, progress)
 test/
-  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (samples);
+  fixtures/        <area>/<ID>-<name>.md + .expected.json (matrix rows, regressions); real/ (examples);
                    combinators/ (C-<combinator>, rules no matrix row covers); schemas/
   laws/            property tests (7.3) and the totality fuzz
   meta/            traceability and error-catalogue tests
@@ -218,7 +219,7 @@ checks that each pass or fail; there is no "mostly done".
 | **Matrix pairs** | fixtures | Every matrix row has both sides: the deviant input (error, or accepted with its exact value) and the canonical input (zero errors, same value). |
 | **Fix verification** | generated from fixtures | For every expected error with a fix: apply the fix, re-read, the error is gone and no new error appears. |
 | **Regressions** | `test/fixtures/regressions/` | R-01 `- Tests:` read as `Test`; R-02 `#` cutting a value short; R-03 headings in fences or HTML comments read as ACs; R-04 misspelt `- Depends:` dropped. Each must produce the error the rules require. |
-| **Real documents** | `samples/`, `examples/` | Each document reads with zero errors and a hand-written expected value. |
+| **Real documents** | `examples/` | Each document reads with zero errors and a hand-written expected value. |
 | **Laws** | `test/laws/` | Property tests over generated documents (7.3). |
 | **Totality fuzz** | `test/laws/total.test.js` | `read` never throws on arbitrary input (random bytes, invalid UTF-8, mutated valid documents); errors are sorted by offset and every range lies inside the file. |
 | **Error catalogue** | `test/meta/errors.test.js` | Every error code raised in `src/` is documented in `docs/errors.md` with an example and appears in at least one fixture; every documented code is raised somewhere. |
@@ -744,6 +745,103 @@ all killed (227 in total).
     decision is recorded here.
   - The plugin installs locally and, in a real Claude Code session, an edit that breaks a matched file shows the
     check's errors to the model. Recorded as a manual check with the date.
+
+#### Phase 6 record (2026-12-10)
+
+**Design** (approved by the user before the build).
+
+1. **Layout.** `agent/SKILL.md` is the one source of the skill; `agent/claude-plugin/skills/typed-markdown/SKILL.md`
+   is a byte-identical copy (a test fails when they differ). The plugin is `agent/claude-plugin/` with
+   `.claude-plugin/plugin.json` and `hooks/hooks.json`; the repository root's `.claude-plugin/marketplace.json` lists
+   it, so `claude plugin marketplace add ahmetatar/typed-markdown` installs it. `claude plugin validate` passes for
+   both. `plugin.json`'s version is the package's (tested).
+2. **Hook command:** `npx --yes typed-markdown@0.1 hook` after `Write|Edit|MultiEdit`, timeout 60 s. npx uses the
+   project's own install when it satisfies the range, otherwise the package from npm. In a project with no config the
+   hook exits 0 silently, but npx still starts on every edit, so the README tells users to install the plugin with
+   `--scope project`. The range follows the package's minor version (tested).
+3. **SKILL.md:** card → template → write → `tmd check` (applying `--json` fixes) → `tmd set` / `tmd get` for one
+   value → `tmd fmt`. Rules: values in backticks; fix an error where it is, never by moving content into a free part,
+   deleting required content or editing the schema or config unless asked; fix what the hook reports before going on.
+4. **Examples** in `examples/<name>/`: `schema.js` (`export default (c) => doc(…)`, the config's function form) and
+   documents. They ship in the package as starting points to copy; nothing is exported for them. The repository's
+   config has a kind per example, so `tmd check` covers `examples/` (the exit check moved here from phase 5).
+   - `adr`: title, `## Status` fields (`Status` choice, `Date`, `Deciders`, `Supersedes` / `Superseded by` paths
+     relative to the file and checked for existence), then `Context`, `Decision`, `Consequences` prose. Two ADRs, one
+     superseding the other.
+   - `rfc`: `Summary`, `Details` fields (`Status`, `Authors`, `Created`, `Related` paths), `Motivation`, `Design`,
+     `Alternatives` list, `Rollout` table, `Open questions` checklist.
+   - `runbook`: intro paragraph, `Details` fields, `Symptoms` list, `Steps` as a repeat of `` ### `S1` `` sections
+     with `Run` (command) and `Expect` fields and optional prose, `Rollback` (`sh` code), `Escalation` table.
+   - The spec with acceptance criteria is `examples/features/` (below), not a schema of its own.
+
+**One examples folder** (asked for by the user, 2026-12-10). `samples/features/` and `examples/` were two folders
+for the same kind of thing, and the planned `spec-with-acs` example was a trimmed copy of the samples' spec. They are
+now one: `samples/features/` moved to `examples/features/` with its documents unchanged, and its four schemas moved
+from `test/fixtures/schemas/` to `examples/features/schemas/` (only the header comment and the JSDoc type changed).
+`spec-with-acs` was dropped. So `examples/` holds `adr/`, `rfc/` and `runbook/` (a `schema.js` and documents each)
+and `features/` (four kinds that refer to each other, the format's original samples). All of it ships in the
+package. A schema module in `examples/` is named by its path without `.js` (`examples/adr/schema`,
+`examples/features/schemas/spec`) in fixtures and in `schemaNames()`.
+
+**Genericity.** All four schemas were written with no change to `src/`. Two limits shaped them, and neither was
+worked around in `src/`: `doc()`'s title is `text()` only, so an ADR cannot be `` # `ADR-007` Title `` (its number
+stays in the file name, as adr-tools does); and `ref()` only names entries of a repeat or checklist, so one ADR
+names another by path (`path({ exists, relativeTo: 'file' })`), not by id.
+
+**Tests.**
+
+- `test/agent/agent.test.js`: SKILL.md's frontmatter; every `tmd` command it names exists in the CLI usage, and it
+  names exactly card, check, fmt, get, set and template; its npx fallback names the package's minor version; its
+  `tmd set` example works on an example ADR; the plugin copy is identical; `plugin.json`, `hooks.json` (the matcher
+  takes Write, Edit and MultiEdit and not Read, Bash, NotebookEdit) and `marketplace.json`. The hook, fed recorded
+  PostToolUse payloads in a copy of `examples/`: clean documents and an unmatched file exit 0 silently; a misspelt
+  label and a superseded ADR that is gone each give their exact stderr and exit 2.
+- Real documents: `D-adrmemory`, `D-adrpostgres`, `D-rfc`, `D-runbook`, with hand-written values; all passed on
+  the first run (as did `D-acspec`, removed with `spec-with-acs`). The traceability test requires a fixture for
+  every document in `examples/`.
+- `schemaNames()` in `test/cases/fixtures.cases.js` lists the fixture schemas and every schema module in
+  `examples/`, so the laws (L1–L9 and the generator), the totality fuzz, the card test and the schema
+  meta-test run on the examples too.
+- The planted-error project is a copy of `examples/`, so `table-header`, `table-cells` and `code-lang` are now
+  planted (in the RFC and the runbook); only `check-failed` is left to its fixtures.
+- `test/dist/pack.test.js`: the tarball holds `agent/` and `examples/`; an example schema copied out of the
+  installed package checks its documents with the installed `tmd`.
+- `tsconfig.json` checks `examples/` and the repository config; `paths` maps `typed-markdown` to `src/index.js`, so
+  the examples' `typeof import('typed-markdown')` resolves without a built `dist/`.
+
+**Manual check (2026-12-10).** In a new git repository holding `examples/adr/` and a config with the `adr` kind,
+`claude -p --plugin-dir agent/claude-plugin` (Claude Code, model claude-opus-5-5) was asked to change `**Deciders:**`
+to `**Decider:**` with one Edit and quote any hook feedback. The session listed the plugin and the skill
+`typed-markdown:typed-markdown`; the hook ran through npx (the published 0.1.1), and the model quoted the feedback it
+received: "PostToolUse:Edit hook blocking error from command … typed-markdown:
+examples/adr/0002-store-orders-in-postgresql.md does not read cleanly against its schema /
+examples/adr/0002-store-orders-in-postgresql.md:7:3 unknown-field unknown field "Decider". Did you mean "Deciders"? /
+1 error in 1 file".
+
+**Found on the way.** Coverage of a branch in `parseLabel` (`blocks.js`: a plain `Key:` label whose text node ends
+at the colon) depended on the fresh seed: fixed seeds and seed 42 missed it, seed 99 reached it. Two read cases now
+reach it and its neighbour deterministically (M-11: `- Owner:` right before a code span; a label written with a
+character reference, which is not recognised as a label and has no fix).
+
+Definition of done (7.5) for phase 6:
+
+1. `npm test`: 1020 tests pass, 0 todo, including `test/agent/` and `test/dist/`.
+2. `npx tsc --noEmit` passes (now also over `examples/` and the repository config).
+3. `node scripts/mutate.mjs`: 239 mutants (12 new: the skill copy, a command SKILL.md names, its `set` example, its
+   npx version, the hook matcher twice, the hook command, the plugin version, the marketplace source, the ADR's
+   existence check, a runbook document and an RFC column), 0 survived. The mutant `meta-real-doc-uncovered` follows
+   the renamed traceability test.
+4. Coverage of `src/`: lines 99.98%, branches 99.85%, functions 100%, on fixed seeds and seeds 5 and 42. The gaps
+   are the three in `read.js` from the phase 3 record. Phase 6 adds no `src/` code.
+5. Traceability and error-catalogue meta-tests pass.
+6. No test was weakened. Deleted with `spec-with-acs`: its real-document fixture and the per-schema tests the laws
+   ran on it. Changed: the samples tests became the examples tests and list every example document; the
+   traceability test covers `examples/`; the schema lists of the laws, the fuzz and the meta-test come from `schemaNames()`;
+   `NOT_PLANTABLE` shrinks to `check-failed`.
+7. Not tested: the hook through npx in the test suite (only in the manual check; the suite runs `tmd hook`
+   in-process and checks the command string); the marketplace install from GitHub (needs the push); Windows. Invented:
+   every example document and its schema, the recorded payloads, the read cases above.
+8. Decisions above.
 
 ### Phase 7: LLM evaluation
 

@@ -5,6 +5,15 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Example schemas with documents in `examples/`: `adr`, `rfc`, `runbook`, and `features/` (plan, spec with
+  acceptance criteria, tasks and progress, which refer to each other; formerly `samples/features/`). They ship in
+  the package as starting points to copy.
+- The agent side: `agent/SKILL.md`, a skill for writing and fixing documents with `tmd`, and a Claude Code plugin in
+  `agent/claude-plugin/` (the skill and a PostToolUse hook that runs `tmd hook`). The repository is a plugin
+  marketplace: `claude plugin marketplace add ahmetatar/typed-markdown`.
+
 ## [0.1.1] - 2026-12-09
 
 ### Fixed

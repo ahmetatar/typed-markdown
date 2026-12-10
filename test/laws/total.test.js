@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { decode, pointAt } from '../../src/source.js'
 import { parse } from '../../src/parse.js'
 import { walk } from '../cases/parse.cases.js'
-import { loadFixtures, loadSchemaModule } from '../cases/fixtures.cases.js'
+import { loadFixtures, loadSchemaModule, schemaNames } from '../cases/fixtures.cases.js'
 import * as api from '../../src/index.js'
 import { rng } from './rng.js'
 
@@ -27,19 +27,14 @@ const PIECES = [
   '\u200B', '\0', '\uD800', '\uDC00', '\uFFFD',
 ]
 
-const SAMPLES_DIR = join(import.meta.dirname, '..', '..', 'samples', 'features')
-const SAMPLES = readdirSync(SAMPLES_DIR, { recursive: true, encoding: 'utf8' })
+const EXAMPLES_DIR = join(import.meta.dirname, '..', '..', 'examples')
+const EXAMPLE_DOCS = readdirSync(EXAMPLES_DIR, { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.md'))
   .sort()
-  .map((f) => readFileSync(join(SAMPLES_DIR, f), 'utf8'))
+  .map((f) => readFileSync(join(EXAMPLES_DIR, f), 'utf8'))
 const FIXTURE_DOCS = loadFixtures().map((f) => readFileSync(f.mdPath, 'utf8'))
 
-const SCHEMAS = await Promise.all(
-  readdirSync(join(import.meta.dirname, '..', 'fixtures', 'schemas'))
-    .filter((f) => f.endsWith('.js'))
-    .sort()
-    .map(async (f) => (await loadSchemaModule(f.slice(0, -3)))(api)),
-)
+const SCHEMAS = await Promise.all(schemaNames().map(async (n) => (await loadSchemaModule(n))(api)))
 const CODES = new Set(
   [...readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'errors.md'), 'utf8').matchAll(/^### `([a-z0-9-]+)`$/gm)].map((m) => m[1]),
 )
@@ -67,7 +62,7 @@ function mutate(r, docs) {
 const GENERATORS = {
   bytes: (r) => Uint8Array.from({ length: r.int(300) }, () => r.int(256)),
   pieces: (r) => Array.from({ length: r.int(120) }, () => r.pick(PIECES)).join(''),
-  mutated: (r) => mutate(r, SAMPLES),
+  mutated: (r) => mutate(r, EXAMPLE_DOCS),
   fixtures: (r) => mutate(r, FIXTURE_DOCS),
 }
 

@@ -5,11 +5,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { join, basename } from 'node:path'
-import { COMBINATORS, FIXTURES, MODIFIERS, hasSource, loadFixtures, loadSchemaModule, offsetOf } from '../cases/fixtures.cases.js'
+import { join } from 'node:path'
+import { COMBINATORS, FIXTURES, MODIFIERS, hasSource, loadFixtures, loadSchemaModule, offsetOf, schemaNames } from '../cases/fixtures.cases.js'
 
 const fixtures = loadFixtures()
-const schemaNames = readdirSync(join(FIXTURES, 'schemas')).filter((f) => f.endsWith('.js')).map((f) => basename(f, '.js'))
 
 /**
  * Calls a schema module with stand-in combinators that record what it builds and reject anything outside the
@@ -37,7 +36,7 @@ function record(build) {
   return { root, used }
 }
 
-for (const name of schemaNames) {
+for (const name of schemaNames()) {
   test(`schema ${name}: builds a doc from the closed combinator set`, async () => {
     const { root } = record(await loadSchemaModule(name))
     assert.equal(root.kind, 'doc')
@@ -67,7 +66,7 @@ for (const f of fixtures) {
     const keys = Object.keys(e)
     for (const k of keys) assert.ok(['side', 'schema', 'file', 'value', 'errors'].includes(k), `unknown key ${k}`)
     assert.ok(e.side === 'deviant' || e.side === 'canonical', 'side')
-    assert.ok(schemaNames.includes(e.schema), `schema ${e.schema}`)
+    assert.ok(schemaNames().includes(e.schema), `schema ${e.schema}`)
     assert.ok(('value' in e) !== ('errors' in e), 'exactly one of value and errors')
     if (e.side === 'canonical') assert.ok('value' in e, 'a canonical fixture reads with zero errors')
     if (f.area === 'real') assert.ok(typeof e.file === 'string', 'real documents name their file')

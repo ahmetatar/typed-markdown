@@ -1,6 +1,6 @@
 {
   "side": "deviant",
-  "schema": "tasks",
+  "schema": "examples/features/schemas/tasks",
   "errors": [
     {
       "code": "task-format",

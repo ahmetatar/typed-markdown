@@ -1,5 +1,5 @@
-// Schema for samples/features/<id>/progress.md: one `##` section per dated entry.
-/** @param {import('../../cases/fixtures.cases.js').Combinators} c */
+// Example schema: examples/features/<id>/progress.md: one `##` section per dated entry.
+/** @param {typeof import('typed-markdown')} c */
 export default ({ doc, section, heading, repeat, fields, inline, text, oneOf }) =>
   doc({
     title: text(),

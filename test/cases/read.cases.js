@@ -180,6 +180,22 @@ export function readSuite(api, test) {
     ])
   })
 
+  test('M-11 a plain label right before the value, with no space', () => {
+    assert.deepEqual(read('# T\n\n## Details\n\n- Owner:`a`\n', details).errors.map(brief), [
+      'label-format "Details" 5:3-5:9 fix "**Owner:**"',
+      'spacing "Details.Owner" 5:9-5:9 fix " "',
+    ])
+  })
+
+  test('M-11 a plain label whose text differs from its source (a character reference) is not a label: no fix', () => {
+    // The fix would rewrite the source from the text node, so a label written with an entity is not recognised: the
+    // item is reported whole, without a fix, and the required field it may have meant is missing.
+    assert.deepEqual(read('# T\n\n## Details\n\n- Own&amp;er: `ana`\n', details).errors.map(brief), [
+      'label-format "Details" 5:1-5:20',
+      'missing-field "Details.Owner" 5:20-5:20',
+    ])
+  })
+
   test('M-35 a label holding U+FFFD: one error, nothing reported missing', () => {
     assert.deepEqual(read('# T\n\n## Details\n\n- **Ow\uFFFDner:** `a`\n', details).errors.map(brief), ['invalid-utf8 "Details" 5:7-5:8'])
   })

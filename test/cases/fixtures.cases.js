@@ -1,15 +1,16 @@
 // Fixture suite (IMPLEMENTATION.md 7.2): matrix rows, regressions, combinator rules and real documents, shared by
 // test/unit (against src/) and test/dist (against the bundle). Each fixture is test/fixtures/<area>/<ID>-<name>.md
-// with an .expected.json written by hand from the rules; real documents name their file in samples/ instead.
+// with an .expected.json written by hand from the rules; real documents name their file in examples/ instead.
 // test/meta/fixtures.test.js checks the fixture files alone.
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, basename } from 'node:path'
+import { join, basename, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const ROOT = join(import.meta.dirname, '..', '..')
 export const FIXTURES = join(ROOT, 'test', 'fixtures')
+export const EXAMPLES = join(ROOT, 'examples')
 
 /** The closed combinator set (IMPLEMENTATION.md section 5). */
 export const COMBINATORS = [
@@ -27,7 +28,7 @@ export const MODIFIERS = ['optional', 'none']
  * @typedef {{ code: string, path: string, start: LineCol, end: LineCol, fix?: ExpectedFix }} ExpectedError
  * @typedef {object} Expected
  * @property {'deviant' | 'canonical'} side
- * @property {string} schema   module name in test/fixtures/schemas/
+ * @property {string} schema   a name from schemaNames()
  * @property {string} [file]   real documents: path from the repository root
  * @property {unknown} [value]
  * @property {ExpectedError[]} [errors]
@@ -60,9 +61,24 @@ export function loadFixtures() {
   return out
 }
 
-/** @param {string} name */
+/**
+ * Every schema module name: the fixture schemas in test/fixtures/schemas/ by file name, then every schema module in
+ * examples/ by its path without `.js` (`examples/adr/schema`, `examples/features/schemas/spec`).
+ * @returns {string[]}
+ */
+export function schemaNames() {
+  const fixtures = readdirSync(join(FIXTURES, 'schemas')).filter((f) => f.endsWith('.js')).map((f) => basename(f, '.js')).sort()
+  const examples = readdirSync(EXAMPLES, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => `examples/${f.split(sep).join('/').slice(0, -3)}`)
+    .sort()
+  return [...fixtures, ...examples]
+}
+
+/** @param {string} name  a name from schemaNames() */
 export async function loadSchemaModule(name) {
-  const mod = await import(pathToFileURL(join(FIXTURES, 'schemas', `${name}.js`)).href)
+  const file = name.startsWith('examples/') ? join(ROOT, `${name}.js`) : join(FIXTURES, 'schemas', `${name}.js`)
+  const mod = await import(pathToFileURL(file).href)
   return /** @type {(c: Combinators) => unknown} */ (mod.default)
 }
 
@@ -143,5 +159,5 @@ export function fixtureSuite(api, test) {
   }
 }
 
-/** True when a fixture's .md exists (real documents point into samples/). */
+/** True when a fixture's .md exists (real documents point into examples/). */
 export const hasSource = (/** @type {Fixture} */ f) => existsSync(f.mdPath)

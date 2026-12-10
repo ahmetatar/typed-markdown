@@ -1,5 +1,5 @@
-// Schema for samples/features/<id>/spec.md.
-/** @param {import('../../cases/fixtures.cases.js').Combinators} c */
+// Example schema: examples/features/<id>/spec.md.
+/** @param {typeof import('typed-markdown')} c */
 export default ({ doc, sections, section, heading, repeat, fields, list, token, text, oneOf, command, paths, steps, prose }) =>
   doc({
     title: text(),

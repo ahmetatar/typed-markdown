@@ -1,5 +1,5 @@
-// Schema for samples/features/<id>/tasks.md: no `##` sections, one checklist.
-/** @param {import('../../cases/fixtures.cases.js').Combinators} c */
+// Example schema: examples/features/<id>/tasks.md: no `##` sections, one checklist.
+/** @param {typeof import('typed-markdown')} c */
 export default ({ doc, checklist, fields, token, refs, text }) =>
   doc({
     title: text(),

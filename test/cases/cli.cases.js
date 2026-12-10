@@ -115,7 +115,7 @@ export function cliSuite(tmd, api, test) {
 
   // check
 
-  test('CLI check: the repository samples are clean: exit 0, no output', async () => {
+  test('CLI check: the repository examples are clean: exit 0, no output', async () => {
     const r = await tmd(['check'], ROOT)
     assert.deepEqual(r, { code: 0, out: '', err: '' })
     assert.deepEqual(await tmd(['check', '--json'], ROOT), { code: 0, out: '{\n  "errors": []\n}\n', err: '' })

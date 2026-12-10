@@ -1,7 +1,7 @@
 {
-  "file": "samples/features/PLAN.md",
+  "file": "examples/features/PLAN.md",
   "side": "canonical",
-  "schema": "plan",
+  "schema": "examples/features/schemas/plan",
   "value": {
     "title": {
       "md": "Plan",

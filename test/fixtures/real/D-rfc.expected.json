@@ -1,0 +1,84 @@
+{
+  "file": "examples/rfc/retry-failed-webhooks.md",
+  "side": "canonical",
+  "schema": "examples/rfc/schema",
+  "value": {
+    "title": {
+      "md": "Retry failed webhooks",
+      "plain": "Retry failed webhooks"
+    },
+    "Summary": {
+      "md": "When a merchant's endpoint does not accept an order webhook, we retry it with a growing delay for a day, instead of\ndropping it after the first failure."
+    },
+    "Details": {
+      "Status": "review",
+      "Authors": [
+        "bo"
+      ],
+      "Created": "2026-12-02",
+      "Related": [
+        "../adr/0002-store-orders-in-postgresql.md"
+      ]
+    },
+    "Motivation": {
+      "md": "Today a webhook that gets a timeout or a 5xx response is lost. Merchants then miss orders until they notice and\nask support to resend them by hand."
+    },
+    "Design": {
+      "md": "Each webhook becomes a row in a `webhook_deliveries` table with its payload, the number of attempts and the time\nof the next one. A worker picks the rows that are due, sends them, and on failure schedules the next attempt after\n1, 5, 30 and 120 minutes, then every 6 hours, for 24 hours in total. A 2xx response ends the delivery; a 4xx other\nthan 408 and 429 ends it as failed at once, because a retry would fail the same way.\n\nMerchants see every attempt in the dashboard and can resend a failed delivery."
+    },
+    "Alternatives": [
+      {
+        "md": "A message queue with a dead-letter queue: one more system to run, and the dashboard would still need the history\nin the database.",
+        "plain": "A message queue with a dead-letter queue: one more system to run, and the dashboard would still need the history\nin the database."
+      },
+      {
+        "md": "Retrying inside the request that created the order: it makes order creation as slow as the slowest merchant.",
+        "plain": "Retrying inside the request that created the order: it makes order creation as slow as the slowest merchant."
+      }
+    ],
+    "Rollout": [
+      {
+        "Stage": {
+          "md": "Staging, all merchants",
+          "plain": "Staging, all merchants"
+        },
+        "Date": "2026-12-15",
+        "Owner": "bo"
+      },
+      {
+        "Stage": {
+          "md": "Production, 10% of merchants",
+          "plain": "Production, 10% of merchants"
+        },
+        "Date": "2027-01-05",
+        "Owner": "bo"
+      },
+      {
+        "Stage": {
+          "md": "Production, all merchants",
+          "plain": "Production, all merchants"
+        },
+        "Date": "2027-01-19",
+        "Owner": "ana"
+      }
+    ],
+    "Open questions": [
+      {
+        "done": true,
+        "id": "Q1",
+        "question": {
+          "md": "Should a merchant be able to turn retries off?",
+          "plain": "Should a merchant be able to turn retries off?"
+        }
+      },
+      {
+        "done": false,
+        "id": "Q2",
+        "question": {
+          "md": "How long do we keep delivered webhooks in the table?",
+          "plain": "How long do we keep delivered webhooks in the table?"
+        }
+      }
+    ]
+  }
+}

@@ -82,6 +82,33 @@ docs/notes/cache.md:9:3 unknown-field unknown field "Owners". Did you mean "Owne
 `--config <file>` works with every command except `hook`. `tmd check --json` prints the full error objects,
 fixes included.
 
+## Example schemas
+
+`examples/` holds schemas, each with documents that read cleanly: an architecture decision record (`adr`), a
+request for comments (`rfc`), an operations runbook (`runbook`), and in `features/` a set of four kinds that refer
+to each other (a plan, feature specs with acceptance criteria, task lists and progress logs). They ship in the
+package; copy one next to your config and name it in a kind:
+
+```js
+import adr from './schemas/adr.js' // copied from node_modules/typed-markdown/examples/adr/schema.js
+
+export default (c) => ({ kinds: { adr: { match: 'docs/adr/*.md', schema: adr(c) } } })
+```
+
+## Claude Code plugin
+
+The plugin checks a matched file after every `Write`, `Edit` or `MultiEdit` and shows its errors to the model, and
+adds a skill that tells the model to read the format card before writing and to run `tmd check` after. Install it
+for the project, so the hook runs only where there is a config:
+
+```sh
+claude plugin marketplace add ahmetatar/typed-markdown
+claude plugin install typed-markdown@typed-markdown --scope project
+```
+
+The hook runs `npx --yes typed-markdown@0.1 hook`: the project's own install when it has one, otherwise the package
+from npm. `agent/SKILL.md` is the same skill for other agents.
+
 ## Library
 
 ```js

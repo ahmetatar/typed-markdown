@@ -1,0 +1,9 @@
+{
+  "name": "typed-markdown",
+  "version": "0.1.1",
+  "description": "Checks Markdown documents against their typed-markdown schema after every edit, and a skill for writing and fixing them.",
+  "author": { "name": "Ahmet Atar", "url": "https://github.com/ahmetatar" },
+  "homepage": "https://github.com/ahmetatar/typed-markdown#readme",
+  "repository": "https://github.com/ahmetatar/typed-markdown",
+  "license": "MIT"
+}

@@ -46,6 +46,8 @@
     "!src/vendor/mdast.d.ts",
     "dist/",
     "docs/",
+    "agent/",
+    "examples/",
     "CHANGELOG.md"
   ],
   "scripts": {

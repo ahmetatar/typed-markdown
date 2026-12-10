@@ -257,31 +257,36 @@ test('loadConfig: the root is the config directory; a missing, broken or default
 })
 
 // ---------------------------------------------------------------------------------------------------------------
-// the samples (phase 5 exit): clean, and one planted error per code
+// the examples (phase 5 and 6 exits): clean, and one planted error per code
 
-test('samples: tmd check on samples/ with the repository config reports nothing', async () => {
+test('examples: tmd check on examples/ with the repository config reports nothing', async () => {
   const { project: p, root } = await loadConfig(join(ROOT, CONFIG_NAME))
   assert.deepEqual(projectFiles(p, root).map((f) => f.file), [
-    'samples/features/PLAN.md',
-    'samples/features/create-order/spec.md',
-    'samples/features/orders/progress.md',
-    'samples/features/orders/spec.md',
-    'samples/features/orders/tasks.md',
+    'examples/adr/0001-store-orders-in-memory.md',
+    'examples/adr/0002-store-orders-in-postgresql.md',
+    'examples/features/PLAN.md',
+    'examples/features/create-order/spec.md',
+    'examples/features/orders/progress.md',
+    'examples/features/orders/spec.md',
+    'examples/features/orders/tasks.md',
+    'examples/rfc/retry-failed-webhooks.md',
+    'examples/runbook/orders-api-5xx.md',
   ])
   assert.deepEqual(checkProject(p, root), [])
 })
 
-const F = 'samples/features/'
+const F = 'examples/features/'
 const SPEC_A = F + 'create-order/spec.md'
 const SPEC_O = F + 'orders/spec.md'
 const PLAN = F + 'PLAN.md'
 const TASKS = F + 'orders/tasks.md'
 const PROGRESS = F + 'orders/progress.md'
+const RFC = 'examples/rfc/retry-failed-webhooks.md'
+const RUNBOOK = 'examples/runbook/orders-api-5xx.md'
 
 /**
- * One planted error per code: the file, the exact text to replace (it must occur once) and its replacement. The
- * samples' schemas have no table, code block or section check, so table-header, table-cells, code-lang and
- * check-failed cannot be planted in them; their fixtures cover them.
+ * One planted error per code: the file, the exact text to replace (it must occur once) and its replacement. No
+ * example schema has a section check, so check-failed cannot be planted; its fixtures cover it.
  * @type {{ code: string, file: string, find: string, replace: string, extraKind?: boolean }[]}
  */
 const PLANTED = [
@@ -328,37 +333,47 @@ const PLANTED = [
   { code: 'ambiguous-match', file: PLAN, find: '# Plan', replace: '# Plan', extraKind: true },
   { code: 'dangling-ref', file: TASKS, find: '- **Covers:** `AC-02`', replace: '- **Covers:** `AC-07`' },
   { code: 'missing-path', file: SPEC_O, find: '`tests/orders/get.test.js`', replace: '`tests/orders/gets.test.js`' },
+  { code: 'table-header', file: RFC, find: '| Stage | Date | Owner |', replace: '| Stage | Day | Owner |' },
+  { code: 'table-cells', file: RUNBOOK, find: 'points at the database. |', replace: 'points at the database. | now |' },
+  { code: 'code-lang', file: RUNBOOK, find: '```sh', replace: '```bash' },
 ]
-const NOT_PLANTABLE = ['table-header', 'table-cells', 'code-lang', 'check-failed']
+const NOT_PLANTABLE = ['check-failed']
 
 /**
- * A copy of samples/ in a new project whose config uses the fixture schemas with every paths() checked for
- * existence, with the test files the samples name; `extraKind` adds a second kind matching PLAN.md.
+ * A copy of examples/ in a new project whose config uses the example schemas, with every paths() of the features'
+ * spec checked for existence and the test files those specs name; `extraKind` adds a second kind matching PLAN.md.
  * @param {boolean} extraKind
  */
-function samplesCopy(extraKind) {
+function examplesCopy(extraKind) {
   const root = tmp()
-  cpSync(join(ROOT, 'samples'), join(root, 'samples'), { recursive: true })
+  cpSync(join(ROOT, 'examples'), join(root, 'examples'), { recursive: true })
   for (const f of ['create-order/create.test.js', 'create-order/invalid.test.js', 'create-order/not-json.test.js', 'orders/get.test.js', 'orders/not-found.test.js']) {
     mkdirSync(join(root, 'tests', f, '..'), { recursive: true })
     writeFileSync(join(root, 'tests', f), '')
   }
-  const schema = (/** @type {string} */ n) => JSON.stringify(join(ROOT, 'test', 'fixtures', 'schemas', `${n}.js`))
+  const schema = (/** @type {string} */ n) => JSON.stringify(join(ROOT, 'examples', 'features', 'schemas', `${n}.js`))
+  const example = (/** @type {string} */ n) => JSON.stringify(join(ROOT, 'examples', n, 'schema.js'))
   writeFileSync(
     join(root, CONFIG_NAME),
     `import plan from ${schema('plan')}
 import spec from ${schema('spec')}
 import tasks from ${schema('tasks')}
 import progress from ${schema('progress')}
+import adr from ${example('adr')}
+import rfc from ${example('rfc')}
+import runbook from ${example('runbook')}
 export default (c) => {
   const checked = { ...c, paths: (o) => c.paths({ ...o, exists: true }) }
   return {
     kinds: {
-      plan: { match: 'samples/features/PLAN.md', schema: plan(c) },
-      spec: { match: 'samples/features/*/spec.md', schema: spec(checked) },
-      tasks: { match: 'samples/features/*/tasks.md', schema: tasks(c) },
-      progress: { match: 'samples/features/*/progress.md', schema: progress(c) },
-      ${extraKind ? "again: { match: 'samples/features/PLAN.md', schema: plan(c) }," : ''}
+      plan: { match: 'examples/features/PLAN.md', schema: plan(c) },
+      spec: { match: 'examples/features/*/spec.md', schema: spec(checked) },
+      tasks: { match: 'examples/features/*/tasks.md', schema: tasks(c) },
+      progress: { match: 'examples/features/*/progress.md', schema: progress(c) },
+      adr: { match: 'examples/adr/*.md', schema: adr(c) },
+      rfc: { match: 'examples/rfc/*.md', schema: rfc(c) },
+      runbook: { match: 'examples/runbook/*.md', schema: runbook(c) },
+      ${extraKind ? "again: { match: 'examples/features/PLAN.md', schema: plan(c) }," : ''}
     },
   }
 }
@@ -367,20 +382,20 @@ export default (c) => {
   return root
 }
 
-test('samples: the copy with checked paths and no planted error is clean', async () => {
-  const root = samplesCopy(false)
+test('examples: the copy with checked paths and no planted error is clean', async () => {
+  const root = examplesCopy(false)
   const { project: p } = await loadConfig(join(root, CONFIG_NAME))
   assert.deepEqual(checkProject(p, root), [])
 })
 
-test('samples: every documented code is planted once, or is listed as not plantable in the samples', () => {
+test('examples: every documented code is planted once, or is listed as not plantable', () => {
   const documented = [...readFileSync(join(ROOT, 'docs', 'errors.md'), 'utf8').matchAll(/^### `([a-z0-9-]+)`$/gm)].map((m) => m[1])
   assert.deepEqual([...PLANTED.map((x) => x.code), ...NOT_PLANTABLE].sort(), [...documented].sort())
 })
 
 for (const pl of PLANTED) {
-  test(`samples: a planted ${pl.code} is the one error reported`, async () => {
-    const root = samplesCopy(pl.extraKind === true)
+  test(`examples: a planted ${pl.code} is the one error reported`, async () => {
+    const root = examplesCopy(pl.extraKind === true)
     const file = join(root, pl.file)
     const text = readFileSync(file, 'utf8')
     assert.equal(text.split(pl.find).length, 2, 'the text to replace occurs once')

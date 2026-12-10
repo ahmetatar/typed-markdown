@@ -1,6 +1,6 @@
 {
   "side": "deviant",
-  "schema": "plan",
+  "schema": "examples/features/schemas/plan",
   "errors": [
     {
       "code": "unknown-field",

@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [{ "type": "command", "command": "npx --yes typed-markdown@0.1 hook", "timeout": 60 }]
+      }
+    ]
+  }
+}

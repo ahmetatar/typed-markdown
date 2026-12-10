@@ -1,7 +1,7 @@
 {
-  "file": "samples/features/orders/progress.md",
+  "file": "examples/features/orders/progress.md",
   "side": "canonical",
-  "schema": "progress",
+  "schema": "examples/features/schemas/progress",
   "value": {
     "title": {
       "md": "Progress — orders",

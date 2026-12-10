@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -55,9 +55,23 @@ const tmd = join(app, 'node_modules', '.bin', 'tmd')
 test('pack: the tarball holds exactly the package files', () => {
   const types = ['bin', 'card', 'cli', 'diagnostics', 'edit', 'index', 'parse', 'print', 'project', 'read', 'source']
   const schema = ['blocks', 'core', 'index', 'structure', 'values']
+  /** @type {[string, string[]][]} */
+  const examples = [
+    ['adr', ['0001-store-orders-in-memory.md', '0002-store-orders-in-postgresql.md']],
+    ['rfc', ['retry-failed-webhooks.md']],
+    ['runbook', ['orders-api-5xx.md']],
+  ]
+  const features = ['PLAN.md', 'create-order/spec.md', 'orders/progress.md', 'orders/spec.md', 'orders/tasks.md']
   const want = [
     'CHANGELOG.md',
     'LICENSE',
+    'agent/SKILL.md',
+    'agent/claude-plugin/.claude-plugin/plugin.json',
+    'agent/claude-plugin/hooks/hooks.json',
+    'agent/claude-plugin/skills/typed-markdown/SKILL.md',
+    ...examples.flatMap(([name, docs]) => [`examples/${name}/schema.js`, ...docs.map((d) => `examples/${name}/${d}`)]),
+    ...features.map((d) => `examples/features/${d}`),
+    ...['plan', 'progress', 'spec', 'tasks'].map((s) => `examples/features/schemas/${s}.js`),
     'README.md',
     'dist/LICENSES.md',
     'dist/cli.mjs',
@@ -101,6 +115,23 @@ test('pack: the installed tmd hook reads the payload from stdin', () => {
   const r = run(tmd, ['hook'], dir, payload)
   assert.equal(r.status, 2)
   assert.match(r.stderr, /^typed-markdown: notes\/b\.md does not read cleanly against its schema\nnotes\/b\.md:5:14 missing-token /)
+})
+
+test('pack: an example schema copied from the installed package checks its documents with the installed tmd', () => {
+  const pkgDir = join(app, 'node_modules', 'typed-markdown', 'examples', 'adr')
+  const adrs = join(app, 'adrs')
+  mkdirSync(adrs)
+  for (const f of readdirSync(pkgDir)) copyFileSync(join(pkgDir, f), join(adrs, f))
+  writeFileSync(
+    join(adrs, 'typed-markdown.config.js'),
+    "import adr from './schema.js'\n\nexport default (c) => ({ kinds: { adr: { match: '*.md', schema: adr(c) } } })\n",
+  )
+  const clean = run(tmd, ['check'], adrs)
+  assert.deepEqual([clean.status, clean.stdout, clean.stderr], [0, '', ''])
+  rmSync(join(adrs, '0001-store-orders-in-memory.md'))
+  const r = run(tmd, ['check'], adrs)
+  assert.equal(r.status, 1)
+  assert.match(r.stdout, /^0002-store-orders-in-postgresql\.md:8:19 missing-path /)
 })
 
 test('pack: both entries import from the installed package', async () => {

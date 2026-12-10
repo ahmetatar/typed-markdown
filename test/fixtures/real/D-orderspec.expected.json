@@ -1,7 +1,7 @@
 {
-  "file": "samples/features/orders/spec.md",
+  "file": "examples/features/orders/spec.md",
   "side": "canonical",
-  "schema": "spec",
+  "schema": "examples/features/schemas/spec",
   "value": {
     "title": {
       "md": "Look up an order",

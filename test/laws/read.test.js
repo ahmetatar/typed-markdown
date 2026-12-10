@@ -7,12 +7,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import * as api from '../../src/index.js'
 import { readWithRegions } from '../../src/read.js'
-import { FIXTURES, loadFixtures, loadSchemaModule } from '../cases/fixtures.cases.js'
+import { loadFixtures, loadSchemaModule, schemaNames } from '../cases/fixtures.cases.js'
 import { rng } from './rng.js'
 import { genDoc, render } from './gen.js'
 
@@ -29,7 +28,7 @@ for (const f of loadFixtures()) {
   DOCS.push({ name: f.name, text: readFileSync(f.mdPath, 'utf8'), schema, valid: 'value' in f.expected })
 }
 // Generated documents (fixed seed, so the corpus is the same every run), each schema in turn.
-const SCHEMAS = readdirSync(join(FIXTURES, 'schemas')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort()
+const SCHEMAS = schemaNames()
 const genRng = rng(7)
 for (let i = 0; i < 200; i++) {
   const name = SCHEMAS[i % SCHEMAS.length]
