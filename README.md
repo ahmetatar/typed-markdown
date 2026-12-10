@@ -149,6 +149,10 @@ from npm. `agent/SKILL.md` is the same skill for other agents.
 
 ## Command line
 
+`tmd --help` on a colour terminal (`NO_COLOR` turns the colour off; piped output is always plain):
+
+<img src="https://raw.githubusercontent.com/ahmetatar/typed-markdown/main/.github/media/help.png" alt="tmd --help: a banner written as a small Markdown document, then the commands, options and exit codes" width="740">
+
 | Command | What it does |
 |---|---|
 | `tmd check [paths...] [--json]` | check matched files, references across documents included |

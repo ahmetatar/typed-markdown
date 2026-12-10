@@ -1,8 +1,9 @@
-// Draws .github/media/hero.svg (and hero.png when rsvg-convert is on the PATH) for the README.
-// Nothing in the image is typed by hand: the document and the config are written to a temporary project, `tmd check`
-// runs there, and the image shows that document, the error and fix from `--json`, and the human output as printed.
+// Draws the README images in .github/media/ (SVG, and PNG when rsvg-convert is on the PATH). Nothing is typed by hand:
+// - hero: a document and config are written to a temporary project and `tmd check` runs there; the image shows that
+//   document, the error and fix from `--json`, and the human output as printed.
+// - help: `tmd --help` as a colour terminal shows it (FORCE_COLOR=3, 80 columns), its escapes drawn as colours.
 //
-//   node scripts/hero.mjs
+//   node scripts/media.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -206,7 +207,65 @@ ${term}
 </svg>
 `
 
+// --- help -------------------------------------------------------------------------------------------------------
+
+const helpRun = spawnSync(process.execPath, ['--input-type=module', '-e', `
+  import { run } from ${JSON.stringify(new URL('../src/cli.js', import.meta.url).href)}
+  await run(['--help'], { cwd: '.', out: (s) => process.stdout.write(s), err: () => {}, input: async () => '', color: { out: 3, err: 0, columns: 80 } })
+`], { encoding: 'utf8' })
+if (helpRun.status !== 0) throw new Error(helpRun.stderr)
+
+/** The help's lines as runs of { text, fill, bold }, from its SGR escapes (reset, bold, 24-bit foreground). */
+const helpLines = helpRun.stdout.replace(/^\n/, '').trimEnd().split('\n').map((line) => {
+  /** @type {{ text: string, fill: string, bold: boolean }[]} */
+  const runs = []
+  let fill = C.text
+  let bold = false
+  for (const m of line.matchAll(/\x1b\[([0-9;]*)m|([^\x1b]+)/g)) {
+    if (m[2] !== undefined) runs.push({ text: m[2], fill, bold })
+    else if (m[1] === '0' || m[1] === '') [fill, bold] = [C.text, false]
+    else {
+      const p = m[1].split(';').map(Number)
+      bold = p[0] === 1
+      const at = p.indexOf(38)
+      if (at >= 0 && p[at + 1] === 2) fill = `rgb(${p[at + 2]},${p[at + 3]},${p[at + 4]})`
+    }
+  }
+  return runs
+})
+
+const HELP_W = Math.ceil(2 * PAD + 82 * CW)
+const HELP_LH = 21
+const HELP_BAR = 36
+const HELP_H = HELP_BAR + 22 + helpLines.length * HELP_LH + 18
+let help = ''
+helpLines.forEach((runs, i) => {
+  const ly = HELP_BAR + 30 + i * HELP_LH
+  let col = 0
+  for (const r of runs) {
+    // ▌ is drawn as a bar so it joins across lines; a font's block glyph leaves gaps.
+    if (r.text === '▌') help += `<rect x="${fmt(PAD + col * CW)}" y="${ly - 15}" width="${fmt(CW / 2)}" height="${HELP_LH}" fill="${r.fill}"/>`
+    else if (r.text.trim()) help += run(PAD + col * CW, ly, r.text, r.fill, r.bold ? ' font-weight="700"' : '')
+    col += [...r.text].length
+  }
+})
+const helpSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${HELP_W}" height="${HELP_H}" viewBox="0 0 ${HELP_W} ${HELP_H}" font-family="${FONT}" font-size="14">
+<clipPath id="r"><rect width="${HELP_W}" height="${HELP_H}" rx="12"/></clipPath>
+<g clip-path="url(#r)">
+<rect width="${HELP_W}" height="${HELP_H}" fill="${C.term}"/>
+<rect width="${HELP_W}" height="${HELP_BAR}" fill="${C.bar}"/>
+<line x1="0" y1="${HELP_BAR}" x2="${HELP_W}" y2="${HELP_BAR}" stroke="${C.rule}"/>
+${run(PAD, 23, '$', C.saffron, ' font-weight="700"')}${run(PAD + 2 * CW, 23, 'tmd --help', C.text)}
+${help}
+</g>
+</svg>
+`
+
+// --- write ------------------------------------------------------------------------------------------------------
+
 mkdirSync(outDir, { recursive: true })
-writeFileSync(join(outDir, 'hero.svg'), svg)
-const png = spawnSync('rsvg-convert', ['--zoom', '2', '-o', join(outDir, 'hero.png'), join(outDir, 'hero.svg')])
-console.log(png.status === 0 ? 'wrote .github/media/hero.svg and hero.png' : 'wrote .github/media/hero.svg (rsvg-convert not found, no PNG)')
+for (const [name, text] of [['hero', svg], ['help', helpSvg]]) {
+  writeFileSync(join(outDir, `${name}.svg`), text)
+  const png = spawnSync('rsvg-convert', ['--zoom', '2', '-o', join(outDir, `${name}.png`), join(outDir, `${name}.svg`)])
+  console.log(`wrote .github/media/${name}.svg${png.status === 0 ? ` and ${name}.png` : ' (rsvg-convert not found, no PNG)'}`)
+}

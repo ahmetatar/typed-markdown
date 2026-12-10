@@ -9,31 +9,62 @@ import { read } from './read.js'
 import { format, get, set } from './edit.js'
 import { DocumentError, example, template } from './print.js'
 import { card } from './card.js'
+import { styledUsage } from './style.js'
 
 /**
  * @typedef {import('./diagnostics.js').TmdError} TmdError
- * @typedef {{ cwd: string, out: (s: string) => void, err: (s: string) => void, input: () => Promise<string> }} Io  input: standard input
+ * @typedef {import('./style.js').Depth} Depth
+ * @typedef {{ cwd: string, out: (s: string) => void, err: (s: string) => void, input: () => Promise<string>, color?: { out: Depth, err: Depth, columns?: number } }} Io
+ *   input: standard input; color: how much colour each stream takes (none when absent) and the terminal's width,
+ *   used by the help only
  */
 
 /** The file tmd init writes: .mjs, so Node reads it as ESM in a CommonJS package too. */
 const INIT_NAME = 'typed-markdown.config.mjs'
 const CONFIG_NAMES_TEXT = CONFIG_NAMES.join(' or ')
 
+/** The commands, options and exit codes, from which both the plain USAGE and the styled help are made. */
+const HELP = {
+  commands: [
+    { name: 'check', args: '[paths...] [--json]', about: 'check matched files (all by default), across documents' },
+    { name: 'fmt', args: '[--check] [paths...]', about: 'rewrite matched files in canonical form; --check only lists them' },
+    { name: 'card', args: '<kind|file>', about: 'the format card for an LLM' },
+    { name: 'template', args: '<kind|file>', about: 'an empty document' },
+    { name: 'example', args: '<kind|file>', about: 'an example document' },
+    { name: 'get', args: '<file> <path>', about: 'print the value at a path as JSON' },
+    { name: 'set', args: '<file> <path> <json>', about: 'replace the value at a path' },
+    { name: 'init', args: '', about: `write ${INIT_NAME} in the current directory` },
+    { name: 'hook', args: '', about: 'Claude Code PostToolUse hook: checks the edited file named on stdin' },
+  ],
+  /** @type {[string, string][]} */
+  options: [['--config <file>', `use this config instead of the nearest ${CONFIG_NAMES_TEXT}`]],
+  /** @type {[string, string][]} */
+  exits: [['0', 'clean'], ['1', 'document errors'], ['2', 'usage or config error']],
+}
+
 export const USAGE = `Usage: tmd <command> [options]
 
-  check [paths...] [--json]   check matched files (all by default), across documents
-  fmt [--check] [paths...]    rewrite matched files in canonical form; --check only lists them
-  card <kind|file>            the format card for an LLM
-  template <kind|file>        an empty document
-  example <kind|file>         an example document
-  get <file> <path>           print the value at a path as JSON
-  set <file> <path> <json>    replace the value at a path
-  init                        write ${INIT_NAME} in the current directory
-  hook                        Claude Code PostToolUse hook: checks the edited file named on stdin
+${HELP.commands.map((c) => `  ${`${c.name} ${c.args}`.trimEnd().padEnd(28)}${c.about}`).join('\n')}
 
-Options: --config <file>   use this config instead of the nearest ${CONFIG_NAMES_TEXT}
-Exit codes: 0 clean, 1 document errors, 2 usage or config error.
+Options: ${HELP.options.map(([o, about]) => `${o.padEnd(18)}${about}`).join('\n         ')}
+Exit codes: ${HELP.exits.map(([code, about]) => `${code} ${about}`).join(', ')}.
 `
+
+/** This package's version, or '' when the package.json next to the CLI is not this package's (a vendored copy). */
+function ownVersion() {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    return pkg.name === 'typed-markdown' && typeof pkg.version === 'string' ? pkg.version : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * The help for a stream: USAGE as it is, or with the banner and colours when the stream takes colour.
+ * @param {Depth} depth @param {number} [columns]
+ */
+const help = (depth, columns) => (depth === 0 ? USAGE : styledUsage(depth, HELP, ownVersion(), columns))
 
 /** A usage error: the message goes to stderr and the exit code is 2. */
 class UsageError extends Error {}
@@ -88,10 +119,18 @@ function parseArgs(argv) {
 /** @param {Args} a @param {Io} io @returns {Promise<number>} */
 async function dispatch(a, io) {
   if (a.help) {
-    io.out(USAGE)
+    io.out(help(io.color?.out ?? 0, io.color?.columns))
     return 0
   }
-  if (a.command === undefined) throw new UsageError(`no command\n\n${USAGE}`)
+  if (a.command === undefined) {
+    const depth = io.color?.err ?? 0
+    // On a terminal the banner says what tmd is; the plain form keeps the usage error's "tmd: " prefix.
+    if (depth > 0) {
+      io.err(help(depth, io.color?.columns))
+      return 2
+    }
+    throw new UsageError(`no command\n\n${USAGE}`)
+  }
   const allowed = /** @type {Record<string, string[]>} */ ({ check: ['json'], fmt: ['check'] })[a.command] ?? []
   if (a.json && !allowed.includes('json')) throw new UsageError(`--json is an option of check only`)
   if (a.check && !allowed.includes('check')) throw new UsageError(`--check is an option of fmt only`)

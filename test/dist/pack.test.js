@@ -53,7 +53,7 @@ assert.equal(installed.status, 0, installed.stderr)
 const tmd = join(app, 'node_modules', '.bin', 'tmd')
 
 test('pack: the tarball holds exactly the package files', () => {
-  const types = ['bin', 'card', 'cli', 'diagnostics', 'edit', 'index', 'parse', 'print', 'project', 'read', 'source']
+  const types = ['bin', 'card', 'cli', 'diagnostics', 'edit', 'index', 'parse', 'print', 'project', 'read', 'source', 'style']
   const schema = ['blocks', 'core', 'index', 'structure', 'values']
   /** @type {[string, string[]][]} */
   const examples = [

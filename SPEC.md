@@ -232,6 +232,10 @@ Misreads the format exists to prevent; each must produce the error the rules req
    take a kind name or a matched file. `get` prints JSON, nothing for an absent value. `set` writes in place; a
    `DocumentError` exits 1; bad JSON or a bad path exits 2. `set` and `fmt` do not run the cross-document checks.
    `init` writes `typed-markdown.config.mjs` with one example kind and refuses when either config name exists.
+   `--help` prints the usage to stdout (exit 0); no command prints `tmd: no command` and the usage to stderr (exit 2).
+   On a stream that takes colour (a terminal, `NO_COLOR` unset or empty, `TERM` not `dumb`; `FORCE_COLOR` forces it,
+   `FORCE_COLOR=0` turns it off) the help instead starts with a banner and is coloured, wrapped to the terminal's
+   width, and no command leaves out the `tmd: ` line. All other output is plain on every stream.
 8. **`tmd hook`**, a Claude Code PostToolUse hook: it checks `tool_input.file_path` (relative to the payload's
    `cwd`) like `tmd check <file>`, with the config found from the file's directory upwards. No `file_path`, no
    config, or a file no kind matches: exit 0, no output. Errors and config errors: stderr, exit 2. Input that is not
