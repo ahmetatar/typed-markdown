@@ -1,12 +1,18 @@
+<div align="center">
+
 # typed-markdown
 
-[![npm](https://img.shields.io/npm/v/typed-markdown)](https://www.npmjs.com/package/typed-markdown)
-[![CI](https://github.com/ahmetatar/typed-markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmetatar/typed-markdown/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Node 20+](https://img.shields.io/badge/node-%3E%3D20-brightgreen)
-![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+<img src="https://raw.githubusercontent.com/ahmetatar/typed-markdown/main/.github/media/hero.png" alt="tmd check pointing at a misspelt field on line 9 of a Markdown file, with the fix" width="770">
 
-Plain GitHub Markdown documents, read by code against a schema, with nothing silently dropped or misread.
+**Plain GitHub Markdown documents, read by code against a schema, with nothing silently dropped or misread.**
+
+[![npm](https://img.shields.io/npm/v/typed-markdown?color=f4a52e&labelColor=1c1712)](https://www.npmjs.com/package/typed-markdown)
+[![license](https://img.shields.io/npm/l/typed-markdown?color=f4a52e&labelColor=1c1712)](LICENSE)
+[![node](https://img.shields.io/node/v/typed-markdown?color=f4a52e&labelColor=1c1712)](https://nodejs.org)
+[![dependencies](https://img.shields.io/badge/dependencies-0-f4a52e?labelColor=1c1712)](package.json)
+[![CI](https://github.com/ahmetatar/typed-markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmetatar/typed-markdown/actions/workflows/ci.yml)
+
+</div>
 
 ## In ten seconds
 
