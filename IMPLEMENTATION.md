@@ -938,10 +938,39 @@ Definition of done (7.5) for phase 7:
 
 ### Phase 8: release
 
-- User-facing README, `docs/errors.md`, CHANGELOG, `dist/`, version 0.1.0.
-- Exit: 7.5 passes on a clean clone; `npm pack` contents checked (`src/`, `dist/`, `examples/`, docs, licenses; see
-  "Packaging before phase 6").
+- User-facing README, `docs/errors.md`, CHANGELOG, `dist/`, version 0.2.0 (0.1.0 and 0.1.1 were published before
+  phase 6; see "Packaging before phase 6").
+- Exit: 7.5 passes on a clean clone; `npm pack` contents checked (`src/`, `dist/`, `agent/`, `examples/`, docs,
+  licenses).
   Publishing to npm needs the user's explicit approval.
+
+#### Phase 8 record (2026-12-10)
+
+**Decisions.**
+
+1. **Version 0.2.0.** Phases 6 and 7 add the agent side and the example schemas and change the card's text; no API
+   or format change. In 0.x a minor bump marks the new release line. The plugin's version follows the package, and
+   its hook and skill run `npx --yes typed-markdown@0.2` (the agent tests tie both to `package.json`).
+2. **Order: publish before push.** The marketplace serves the plugin from `main`, so a pushed `@0.2` hook with no
+   0.2 on npm would fail for every installed plugin. The package is published first, then `main` and the tag are
+   pushed.
+3. **README and `docs/errors.md`** needed no change beyond the hook's version: the README already covers the
+   examples and the plugin (phase 6), and the error-catalogue meta-tests keep `docs/errors.md` in step with the
+   codes. The CHANGELOG's 0.2.0 entry adds the card changes from phase 7.
+
+Definition of done (7.5), on a fresh clone of `main` with the release changes applied and `npm ci`:
+
+1. `npm test`: 1050 tests pass, 0 todo.
+2. `npx tsc --noEmit` passes.
+3. `node scripts/mutate.mjs`: 256 mutants, 0 survived.
+4. Coverage of `src/`: lines 99.98%, branches 99.85%, functions 100%; the gaps are the three in `read.js` from the
+   phase 3 record.
+5. Traceability and error-catalogue meta-tests pass (part of `npm test`).
+6. No test was weakened or deleted; the two version mutants now name 0.2.
+7. `npm pack`: 65 files, 297 kB packed: `src/` (without the parser's build entry and dev-only types), `dist/`,
+   `agent/`, `examples/`, `docs/errors.md`, README, CHANGELOG, LICENSE, `package.json`; no tests, eval runs or
+   config. `test/dist/pack.test.js` installs the tarball offline and runs it.
+8. Decisions above.
 
 ## 9. Out of scope for v1
 

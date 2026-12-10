@@ -1847,7 +1847,7 @@
     {
       "id": "agent-skill-npx-version",
       "file": "agent/SKILL.md",
-      "find": "`npx --yes typed-markdown@0.1 …`",
+      "find": "`npx --yes typed-markdown@0.2 …`",
       "replace": "`npx --yes typed-markdown …`",
       "test": "test/agent/agent.test.js",
       "name": "the npx fallback names this package"
@@ -1871,16 +1871,16 @@
     {
       "id": "agent-hooks-command-check",
       "file": "agent/claude-plugin/hooks/hooks.json",
-      "find": "typed-markdown@0.1 hook",
-      "replace": "typed-markdown@0.1 check",
+      "find": "typed-markdown@0.2 hook",
+      "replace": "typed-markdown@0.2 check",
       "test": "test/agent/agent.test.js",
       "name": "hooks.json runs tmd hook"
     },
     {
       "id": "agent-plugin-version",
       "file": "agent/claude-plugin/.claude-plugin/plugin.json",
-      "find": "\"version\": \"0.1.1\"",
-      "replace": "\"version\": \"0.1.0\"",
+      "find": "\"version\": \"0.2.0\"",
+      "replace": "\"version\": \"0.1.1\"",
       "test": "test/agent/agent.test.js",
       "name": "plugin.json names the plugin"
     },

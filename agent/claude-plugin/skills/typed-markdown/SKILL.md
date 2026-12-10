@@ -9,7 +9,7 @@ The config maps files (`match` globs) to kinds, and each kind has a schema. A ma
 format exactly: anything in a structured part that the schema does not explain is an error.
 
 Run the commands below as `npx tmd …` when the project has `typed-markdown` installed, otherwise as
-`npx --yes typed-markdown@0.1 …`. Exit codes: 0 clean, 1 document errors, 2 usage or config error.
+`npx --yes typed-markdown@0.2 …`. Exit codes: 0 clean, 1 document errors, 2 usage or config error.
 
 ## Steps
 

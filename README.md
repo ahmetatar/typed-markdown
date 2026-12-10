@@ -106,7 +106,7 @@ claude plugin marketplace add ahmetatar/typed-markdown
 claude plugin install typed-markdown@typed-markdown --scope project
 ```
 
-The hook runs `npx --yes typed-markdown@0.1 hook`: the project's own install when it has one, otherwise the package
+The hook runs `npx --yes typed-markdown@0.2 hook`: the project's own install when it has one, otherwise the package
 from npm. `agent/SKILL.md` is the same skill for other agents.
 
 ## Library

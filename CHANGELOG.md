@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Added
 
 - Example schemas with documents in `examples/`: `adr`, `rfc`, `runbook`, and `features/` (plan, spec with
@@ -13,6 +15,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The agent side: `agent/SKILL.md`, a skill for writing and fixing documents with `tmd`, and a Claude Code plugin in
   `agent/claude-plugin/` (the skill and a PostToolUse hook that runs `tmd hook`). The repository is a plugin
   marketplace: `claude plugin marketplace add ahmetatar/typed-markdown`.
+
+### Changed
+
+- The format card says what a path is relative to (this file's directory or the project root), and tells the model
+  to change only what it was asked to when it edits a document. Both came from an evaluation of five models writing
+  and editing the example documents ([test/eval/RESULTS.md](https://github.com/ahmetatar/typed-markdown/blob/main/test/eval/RESULTS.md)).
 
 ## [0.1.1] - 2026-12-09
 
@@ -55,6 +63,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `token({ unique })`: it was accepted but never checked, and no document needed it.
 
-[Unreleased]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ahmetatar/typed-markdown/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/ahmetatar/typed-markdown/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ahmetatar/typed-markdown/releases/tag/v0.1.0
