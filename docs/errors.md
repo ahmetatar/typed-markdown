@@ -2,7 +2,7 @@
 
 Every error the reader or the project check (`checkProject`, `tmd check`) reports has one of these codes. Codes are stable; messages may be reworded. Each entry says
 when the error is raised, shows a document that raises it, and the fix when one is computed. Matrix rows (M-xx) and
-regressions (R-xx) refer to [IMPLEMENTATION.md](../IMPLEMENTATION.md).
+regressions (R-xx) refer to [SPEC.md](../SPEC.md), section 4.
 
 General rules for every code:
 

@@ -62,7 +62,7 @@ export function parse(text) {
 /**
  * mdast-util-gfm-task-list-item drops the one character after a task's checkbox. After "[ ]\r\n" (or "[ ] \r\n")
  * that is not the whole line ending, so the paragraph starts with a text node holding "\n", where LF input has none.
- * The LF is dropped too, so CRLF and LF input give the same tree (L7; found by the phase 4 generator).
+ * The LF is dropped too, so CRLF and LF input give the same tree (L7; found by the law generator).
  * @param {string} text
  * @param {import('mdast').Nodes} node
  * @param {(p: import('unist').Point) => number} at

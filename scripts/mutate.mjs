@@ -1,4 +1,4 @@
-// Mutation check (IMPLEMENTATION.md 7.4). For each planted bug in test/mutants.json: replace `find` (which must occur
+// Mutation check (SPEC.md 9.4). For each planted bug in test/mutants.json: replace `find` (which must occur
 // exactly once) with `replace` in `file`, run the named test, expect it to fail, restore the file.
 // Usage: node scripts/mutate.mjs [--only <id>]
 import { readFileSync, writeFileSync } from 'node:fs'

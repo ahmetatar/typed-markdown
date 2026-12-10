@@ -1,4 +1,4 @@
-// Fixture schema for the generator (IMPLEMENTATION.md 7.3): the combinators and options no other fixture schema
+// Fixture schema for the generator (SPEC.md 9.3): the combinators and options no other fixture schema
 // uses (ref, refs, command, path, list of inline, a table with an optional column, code without a language, a repeat with
 // a text heading and a max).
 /** @param {import('../../cases/fixtures.cases.js').Combinators} c */

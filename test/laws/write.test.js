@@ -1,4 +1,4 @@
-// Laws for the writer (IMPLEMENTATION.md 7.3) over documents from the generator (gen.js): L1 GetPut, L2 PutGet,
+// Laws for the writer (SPEC.md 9.3) over documents from the generator (gen.js): L1 GetPut, L2 PutGet,
 // L3 locality, L5 format idempotent, L6 format preserves value, L9 example and template; plus the generator's own
 // checks (a generated document reads to its value; the corpus reaches every combinator and accepted variant).
 // Fixed seeds run every time, plus one fresh seed (TMD_SEED=<n> to replay it). Every failure names its seed.

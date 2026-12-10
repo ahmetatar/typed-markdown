@@ -1,4 +1,4 @@
-// Parser spike checks (IMPLEMENTATION.md, phase 1), shared by test/unit (against src/) and test/dist (against the
+// Parser spike checks (SPEC.md section 3, Parser), shared by test/unit (against src/) and test/dist (against the
 // bundle). Expected slices are written by hand from the Markdown below, not copied from parser output.
 
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-// Package suite (IMPLEMENTATION.md 7.2): the built bundle works alone, in an empty directory with no node_modules,
+// Package suite (SPEC.md 9.2): the built bundle works alone, in an empty directory with no node_modules,
 // and passes the same suites as src/. `npm test` builds dist/ first.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

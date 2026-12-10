@@ -1,4 +1,4 @@
-// Fixture suite against src/ (IMPLEMENTATION.md 7.2). Read tests are todo until the reader exists (phase 3).
+// Fixture suite against src/ (SPEC.md 9.2).
 import { test } from 'node:test'
 import * as api from '../../src/index.js'
 import { fixtureSuite } from '../cases/fixtures.cases.js'

@@ -1,7 +1,7 @@
 # typed-markdown: design
 
 Why the library is built the way it is: the goal, the approaches already rejected, and the decisions. The user guide
-is [README.md](README.md); the build plan and its records are [IMPLEMENTATION.md](IMPLEMENTATION.md).
+is [README.md](README.md); the rules the code follows are [SPEC.md](SPEC.md).
 
 A small library for Markdown documents that humans and LLMs write and read as plain Markdown, and that
 code reads deterministically against a schema: nothing in a structured part is silently dropped or misread.
@@ -36,7 +36,7 @@ The same document should:
 3. Be read deterministically by code. Nothing is silently dropped or put in the wrong field.
 4. Let tools change one field without disturbing the rest of the file.
 
-## Proposal (agreed 2026-12-08; plan in [IMPLEMENTATION.md](IMPLEMENTATION.md))
+## Proposal (agreed 2026-12-08, built in 0.1 and 0.2)
 
 **Core guarantee, full coverage:** inside a region the schema defines, every AST node either maps to a schema field or
 produces an error with its line number. There is no "unknown, skip it". Each of the four misreads above fails this
@@ -44,7 +44,7 @@ rule: keys must match exactly (`Owners` → "unknown field, did you mean `Owner`
 commented headings in their own nodes, and no hand-rolled YAML reader is involved.
 
 **Syntax is plain GFM** with the token rule from "Decided" below. See [examples/features/](examples/features/) for the
-format and [IMPLEMENTATION.md](IMPLEMENTATION.md) for the schema API.
+format and [SPEC.md](SPEC.md) for the schema API.
 
 **Built from the same schema:**
 
@@ -89,10 +89,22 @@ Settle this before building.
   writes a schema file.
 - **Schemas are written in JS, with no JSON export:** the engine runs on Node anyway, custom checks are functions,
   and `.d.ts` gives autocomplete. A JSON form would be a second source with no consumer yet.
-- Sample docs in this format: [examples/features/](examples/features/). Phase 0 is approving how they look on GitHub.
+- Sample docs in this format: [examples/features/](examples/features/). They ship in the package since 0.2.0.
 
-## Open questions for the next session
+## Settled questions
 
-1. ~~Is plain GFM with full coverage acceptable?~~ Yes, see Decided. Pending: approval of the samples.
-2. ~~A standalone library, or code inside a consuming tool first?~~ Standalone and generic, see Decided.
-3. ~~Which Markdown parser?~~ micromark/mdast, accepted by the phase 1 spike (IMPLEMENTATION.md, phase 1 record).
+1. Plain GFM with full coverage: yes, see Decided. The samples became `examples/features/` and ship since 0.2.0.
+2. A standalone library, not code inside a consuming tool: standalone and generic, see Decided.
+3. The Markdown parser: micromark/mdast, accepted by a spike of offsets, table cell counts and a totality fuzz
+   (SPEC.md section 3).
+4. The contested format choices (values, heading ids and token lists in backticks, labels as `**Label:**`): kept.
+   An evaluation of five models broke none of them in 300 runs ([test/eval/RESULTS.md](test/eval/RESULTS.md)).
+5. The npm name `typed-markdown`: published since 0.1.0 (2026-12-09).
+
+## Out of scope for v1
+
+- A general Markdown schema language beyond the combinators in SPEC.md.
+- An LSP server or editor extension.
+- A JSON or YAML form of schemas.
+- YAML frontmatter.
+- Runtimes other than Node.

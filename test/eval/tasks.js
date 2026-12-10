@@ -1,4 +1,4 @@
-// The phase 7 task set (IMPLEMENTATION.md, phase 7), fixed before the first run: three tasks for each example schema
+// The evaluation task set (test/eval/RESULTS.md, Setup), fixed before the first run: three tasks for each example schema
 // (write a new document, add to one, change values in one). Each task names the file the model writes, the files it
 // needs that examples/ does not have, the instruction, and the value the finished document must read to.
 //
@@ -358,7 +358,7 @@ e2e/orders/not-found.spec.js.`,
 export const N = 3
 
 /**
- * The four contested format choices the run measures (IMPLEMENTATION.md, phase 7 record), each with the error codes
+ * The four contested format choices the run measures (test/eval/RESULTS.md, Setup), each with the error codes
  * that mean a document broke it.
  */
 export const CHOICES = [

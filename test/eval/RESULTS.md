@@ -1,8 +1,46 @@
 # LLM evaluation results
 
 How models write documents in the typed-markdown format from its card, and fix them from `tmd check`'s output.
-The harness, the task set and the scoring rules: [IMPLEMENTATION.md](../../IMPLEMENTATION.md), phase 7 record. Every
-prompt, reply and check output is in [runs/](runs/).
+Every prompt, reply and check output is in [runs/](runs/).
+
+## Setup
+
+Decided before the first run (2026-12-10): the contested choices, the runners and N by the user; the task set and
+the scoring were fixed in `test/eval/` before it.
+
+1. **The contested format choices.** The plan named "two contested format choices" without saying which; the user
+   picked four to measure, each with the error codes that mean a document broke it (`CHOICES` in `test/eval/tasks.js`):
+   values in backticks (`missing-token`, `token-extra`), heading ids in backticks (`heading-token`), labels as
+   `**Label:**` (`label-format`) and token lists separated by `, ` (`token-separator`). The evaluation measures how
+   often models break each rule against the format as it is; it does not build an alternative format to compare
+   with, since that would change `src/`. Rule fixed before the run: a choice whose errors every model fixed within N
+   stays as it is. A choice whose errors a model left unfixed gets its message rewritten and those tasks run again;
+   if that still fails, the choice goes back to the user, with the numbers, before any format
+   change.
+2. **Tasks:** twelve, three per example kind (adr, rfc, runbook, and the spec of `examples/features/`): write a new
+   document, add to one (a field, a table row and a checklist item, a repeat entry), change values in one. Each
+   instruction gives the facts in plain words, not in the format, and quotes commands, paths and ids exactly. Each
+   task has an expected value: exact for every token, free (any present text) for titles and prose the model words
+   itself, and for an edit the rest of the document's value as it was. A hand-written reference document per task
+   in `test/eval/reference/` passes its task, and for every edit the unchanged file fails it (offline tests), so
+   every task is solvable and its check is not vacuous.
+3. **Loop, N = 3 replies** (the first and two fix rounds). Each prompt: the kind's card (`tmd card <kind>`), the file
+   as it is (for an edit) or that it does not exist, the instruction, and for a fix round the model's last version and
+   what `tmd check <file>` printed (the human output, the same text the plugin's hook shows; not `--json`, so a
+   computed fix is not passed on). The reply must hold the whole file in a ````` ````markdown ````` block. A reply
+   with no such block counts as a round with the code `no-document`. The file is checked in a fresh copy of
+   `examples/` with a config for the four kinds, so paths and references are checked too. A run succeeds when the
+   check is clean and the file reads to the expected value; a clean file with the wrong value ends the run (the check
+   has nothing to send back) and counts as "valid but task not done".
+4. **Models and runners:** `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5` through `claude -p` (no tools,
+   a one-line system prompt, no settings, MCP servers or session); `gpt-6.2-sol` and `gemini-4-neon` through the
+   GitHub Copilot CLI (`copilot -p`, no tools, custom instructions or built-in MCP servers; Copilot's own agent
+   system prompt cannot be removed). Each call is a new conversation in an empty directory. Neither CLI sets the
+   temperature, and each task runs once per model, so a result is one sample.
+5. **Files:** `tasks.js` (task set, N, choices, value matcher), `harness.js` (project copy, prompt, reply parser,
+   loop, summary and tables), `runners.js`, `run.js` (all runs, resumable, one JSON record per run in
+   `test/eval/runs/<date>/<model>/<task>.json` with every prompt, reply and check output), `report.js` (the tables
+   for `RESULTS.md`), `eval.test.js` (offline, part of `npm test`).
 
 ## Runs 2026-12-10, third to fifth (`runs/2026-12-10-r3/` to `r5/`)
 

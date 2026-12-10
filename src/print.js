@@ -1,4 +1,4 @@
-// Canonical printer (IMPLEMENTATION.md, phase 4 record): a value laid out in the one canonical form. Values that hold
+// Canonical printer (SPEC.md section 5): a value laid out in the one canonical form. Values that hold
 // Markdown (text, prose) are printed as written; only the structure around them is laid out here. Every printer
 // returns text with "\n" line endings and no trailing line ending; the caller converts to the file's line ending.
 // Used by print, format and set (edit.js), template and example.

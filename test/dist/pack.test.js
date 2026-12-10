@@ -1,4 +1,4 @@
-// Package suite, npm side (IMPLEMENTATION.md 7.2, 8): the tarball `npm pack` makes holds exactly the files below, and
+// Package suite, npm side (SPEC.md 8, 9.2): the tarball `npm pack` makes holds exactly the files below, and
 // installed into an empty project with no network it gives the tmd executable, both entries and their types. The
 // project's config imports the combinators from 'typed-markdown', the form a consumer with the package installed
 // writes. `npm test` builds dist/ first.

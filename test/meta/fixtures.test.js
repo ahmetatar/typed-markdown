@@ -1,4 +1,4 @@
-// The fixture files themselves are well formed (IMPLEMENTATION.md, phase 2 exit): a failing read test must mean the
+// The fixture files themselves are well formed (SPEC.md 9.2): a failing read test must mean the
 // reader is wrong, never that the fixture is. Checks shape, positions, ordering and that every schema module only
 // uses the closed combinator set.
 

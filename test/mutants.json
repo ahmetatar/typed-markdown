@@ -1922,7 +1922,7 @@
       "find": "  for (const k of Object.keys(obj)) if (!(k in pattern)) out.push(`${at}.${k}: not expected`)\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 match"
+      "name": "eval match"
     },
     {
       "id": "eval-match-maybe-not-skipped",
@@ -1930,7 +1930,7 @@
       "find": "    if (p === MAYBE) continue\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 runbook-write: the reference"
+      "name": "eval runbook-write: the reference"
     },
     {
       "id": "eval-match-norm-identity",
@@ -1938,7 +1938,7 @@
       "find": "const norm = (s) => s.replace(/\\s+/g, ' ').trim()",
       "replace": "const norm = (s) => s",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 match"
+      "name": "eval match"
     },
     {
       "id": "eval-match-length-boundary",
@@ -1946,7 +1946,7 @@
       "find": "if (actual.length !== pattern.length)",
       "replace": "if (actual.length < pattern.length)",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 match"
+      "name": "eval match"
     },
     {
       "id": "eval-task-rfc-change-question-kept",
@@ -1954,7 +1954,7 @@
       "find": "      v['Open questions'][1].done = true\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 rfc-change: the reference"
+      "name": "eval rfc-change: the reference"
     },
     {
       "id": "eval-loop-break-deleted",
@@ -1962,7 +1962,7 @@
       "find": "        break\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 adr-write: the reference"
+      "name": "eval adr-write: the reference"
     },
     {
       "id": "eval-loop-valid-boundary",
@@ -1970,7 +1970,7 @@
       "find": "if (round.codes.length === 0) {",
       "replace": "if (round.codes.length <= 1) {",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 loop: the check output goes back"
+      "name": "eval loop: the check output goes back"
     },
     {
       "id": "eval-loop-feedback-dropped",
@@ -1978,7 +1978,7 @@
       "find": "      last = { document: round.document, report: round.report }\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 loop: the check output goes back"
+      "name": "eval loop: the check output goes back"
     },
     {
       "id": "eval-loop-success-ignores-value",
@@ -1986,7 +1986,7 @@
       "find": "success: valid && mismatches.length === 0",
       "replace": "success: valid",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 adr-add: the file left as it was"
+      "name": "eval adr-add: the file left as it was"
     },
     {
       "id": "eval-project-setup-deleted",
@@ -1994,7 +1994,7 @@
       "find": "  for (const [file, text] of Object.entries(setup)) write(dir, file, text)\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 adr-add: the reference"
+      "name": "eval adr-add: the reference"
     },
     {
       "id": "eval-extract-fence-length",
@@ -2002,7 +2002,7 @@
       "find": "m[1].length >= fence.length",
       "replace": "m[1].length > fence.length",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 extractDocument"
+      "name": "eval extractDocument"
     },
     {
       "id": "eval-summary-first-valid-last-round",
@@ -2010,7 +2010,7 @@
       "find": "if (r.rounds[0].codes.length === 0) c.firstValid++",
       "replace": "if (r.rounds[r.rounds.length - 1].codes.length === 0) c.firstValid++",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 summary"
+      "name": "eval summary"
     },
     {
       "id": "eval-summary-unfixed-first-round",
@@ -2018,7 +2018,7 @@
       "find": "const unfixed = first.filter((r) => broke(r.rounds[r.rounds.length - 1]))",
       "replace": "const unfixed = first.filter((r) => broke(r.rounds[0]))",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 summary"
+      "name": "eval summary"
     },
     {
       "id": "eval-runner-claude-tools",
@@ -2026,7 +2026,7 @@
       "find": "'-p', '--model', id, '--tools', '',",
       "replace": "'-p', '--model', id, '--tools', 'default',",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 runners"
+      "name": "eval runners"
     },
     {
       "id": "eval-runner-claude-error-ignored",
@@ -2034,7 +2034,7 @@
       "find": "    if (j.is_error) throw new Error(`claude reported an error: ${j.result}`)\n",
       "replace": "",
       "test": "test/eval/eval.test.js",
-      "name": "phase 7 runners"
+      "name": "eval runners"
     },
     {
       "id": "card-path-relative-to-root",

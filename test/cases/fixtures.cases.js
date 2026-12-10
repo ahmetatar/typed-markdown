@@ -1,4 +1,4 @@
-// Fixture suite (IMPLEMENTATION.md 7.2): matrix rows, regressions, combinator rules and real documents, shared by
+// Fixture suite (SPEC.md 9.2): matrix rows, regressions, combinator rules and real documents, shared by
 // test/unit (against src/) and test/dist (against the bundle). Each fixture is test/fixtures/<area>/<ID>-<name>.md
 // with an .expected.json written by hand from the rules; real documents name their file in examples/ instead.
 // test/meta/fixtures.test.js checks the fixture files alone.
@@ -12,7 +12,7 @@ export const ROOT = join(import.meta.dirname, '..', '..')
 export const FIXTURES = join(ROOT, 'test', 'fixtures')
 export const EXAMPLES = join(ROOT, 'examples')
 
-/** The closed combinator set (IMPLEMENTATION.md section 5). */
+/** The closed combinator set (SPEC.md section 2). */
 export const COMBINATORS = [
   'doc', 'heading', 'section', 'sections', 'repeat', 'fields', 'inline', 'token', 'tokens', 'oneOf', 'command',
   'path', 'paths', 'ref', 'refs', 'text', 'prose', 'list', 'checklist', 'steps', 'table', 'code',
@@ -124,7 +124,7 @@ function reduce(e) {
  */
 export function fixtureSuite(api, test) {
   const pending = typeof api.read !== 'function'
-  const opts = pending ? { todo: 'reader arrives in phase 3' } : {}
+  const opts = pending ? { todo: 'no reader yet' } : {}
 
   /** @param {Fixture} f */
   const readFixture = async (f) => {

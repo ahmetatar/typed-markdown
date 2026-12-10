@@ -1,4 +1,4 @@
-// Project layer (IMPLEMENTATION.md phase 5): config loading, globs, file listing, ref() and path() across documents.
+// Project layer (SPEC.md section 7): config loading, globs, file listing, ref() and path() across documents.
 // The project fixtures in test/projects/<name>/ hold a config, documents and an expected.json written by hand.
 
 import { test } from 'node:test'
@@ -257,7 +257,7 @@ test('loadConfig: the root is the config directory; a missing, broken or default
 })
 
 // ---------------------------------------------------------------------------------------------------------------
-// the examples (phase 5 and 6 exits): clean, and one planted error per code
+// the examples: clean, and one planted error per code
 
 test('examples: tmd check on examples/ with the repository config reports nothing', async () => {
   const { project: p, root } = await loadConfig(join(ROOT, CONFIG_NAME))

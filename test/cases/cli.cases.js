@@ -1,4 +1,4 @@
-// CLI suite (IMPLEMENTATION.md 7.2): tmd's commands, exit codes and output. Shared by test/unit/cli.test.js (run()
+// CLI suite (SPEC.md 9.2): tmd's commands, exit codes and output. Shared by test/unit/cli.test.js (run()
 // in-process, for coverage), test/cli/cli.test.js (spawns src/bin.js) and test/dist/ (spawns dist/cli.mjs alone).
 
 import assert from 'node:assert/strict'

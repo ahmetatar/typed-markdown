@@ -1,4 +1,4 @@
-// The phase 7 evaluation loop (IMPLEMENTATION.md, phase 7 record). For one task and one model: the model gets the
+// The evaluation loop (test/eval/RESULTS.md, Setup). For one task and one model: the model gets the
 // kind's format card, the file as it is (for an edit) and the instruction, and replies with the whole file; the file
 // is written into a fresh copy of the project and `tmd check` runs on it; its output goes back to the model, up to N
 // replies. A run succeeds when the check is clean and the file reads to the task's expected value.

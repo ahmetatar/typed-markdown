@@ -1,4 +1,4 @@
-// Phase 7 harness, offline (IMPLEMENTATION.md, phase 7 record): the task set is solvable and its expected values
+// Phase 7 harness, offline (test/eval/RESULTS.md, Setup): the task set is solvable and its expected values
 // tell a finished document from an unfinished one; the loop sends the check's output back and stops at N; the reply
 // parser, the value matcher, the summary and the CLI command lines. No model is called: a model here is a function
 // that returns fixed replies.
@@ -25,7 +25,7 @@ function scripted(replies) {
   return { model, prompts }
 }
 
-test('phase 7 task set: twelve tasks, three per kind (write, add, change), N = 3', () => {
+test('eval task set: twelve tasks, three per kind (write, add, change), N = 3', () => {
   assert.equal(N, 3)
   assert.deepEqual(
     TASKS.map((t) => `${t.kind}:${t.type}`),
@@ -36,7 +36,7 @@ test('phase 7 task set: twelve tasks, three per kind (write, add, change), N = 3
 })
 
 for (const task of TASKS) {
-  test(`phase 7 ${task.id}: the reference document is valid and finishes the task on the first reply`, async () => {
+  test(`eval ${task.id}: the reference document is valid and finishes the task on the first reply`, async () => {
     const { model } = scripted([fenced(reference(task.id))])
     const r = await runTask(task, 'fake', model)
     assert.deepEqual(
@@ -47,7 +47,7 @@ for (const task of TASKS) {
 }
 
 for (const task of TASKS.filter((t) => t.type !== 'write')) {
-  test(`phase 7 ${task.id}: the file left as it was is valid but does not finish the task`, async () => {
+  test(`eval ${task.id}: the file left as it was is valid but does not finish the task`, async () => {
     const { model } = scripted([fenced(readFileSync(join(ROOT, task.file), 'utf8'))])
     const r = await runTask(task, 'fake', model)
     assert.equal(r.valid, true)
@@ -56,7 +56,7 @@ for (const task of TASKS.filter((t) => t.type !== 'write')) {
   })
 }
 
-test('phase 7 adr-change: the mismatches name each value the task changes', async () => {
+test('eval adr-change: the mismatches name each value the task changes', async () => {
   const task = /** @type {import('./tasks.js').Task} */ (TASKS.find((t) => t.id === 'adr-change'))
   const { model } = scripted([fenced(readFileSync(join(ROOT, task.file), 'utf8'))])
   const r = await runTask(task, 'fake', model)
@@ -67,7 +67,7 @@ test('phase 7 adr-change: the mismatches name each value the task changes', asyn
   ])
 })
 
-test('phase 7 loop: the check output goes back with the last version, and a fixed reply ends the run', async () => {
+test('eval loop: the check output goes back with the last version, and a fixed reply ends the run', async () => {
   const task = /** @type {import('./tasks.js').Task} */ (TASKS.find((t) => t.id === 'adr-write'))
   const broken = reference('adr-write').replace('- **Date:** `2026-12-10`', '- **Date**: `2026-12-10`')
   const { model, prompts } = scripted([fenced(broken), fenced(reference('adr-write'))])
@@ -81,7 +81,7 @@ test('phase 7 loop: the check output goes back with the last version, and a fixe
   assert.match(r.rounds[0].report, /^examples\/adr\/0003-move-orders-to-a-service\.md:6:3 label-format /m)
 })
 
-test('phase 7 loop: a document that never checks clean stops after N replies, not valid', async () => {
+test('eval loop: a document that never checks clean stops after N replies, not valid', async () => {
   const task = /** @type {import('./tasks.js').Task} */ (TASKS.find((t) => t.id === 'adr-write'))
   const broken = reference('adr-write').replace('`proposed`', 'proposed')
   const { model, prompts } = scripted([fenced(broken)])
@@ -91,7 +91,7 @@ test('phase 7 loop: a document that never checks clean stops after N replies, no
   assert.deepEqual({ valid: r.valid, success: r.success, mismatches: r.mismatches }, { valid: false, success: false, mismatches: [] })
 })
 
-test('phase 7 loop: a reply with no markdown block counts as a round and is answered with a note', async () => {
+test('eval loop: a reply with no markdown block counts as a round and is answered with a note', async () => {
   const task = /** @type {import('./tasks.js').Task} */ (TASKS.find((t) => t.id === 'adr-write'))
   const { model, prompts } = scripted(['Sure, I can write that ADR.', fenced(reference('adr-write'))])
   const r = await runTask(task, 'fake', model)
@@ -101,7 +101,7 @@ test('phase 7 loop: a reply with no markdown block counts as a round and is answ
   assert.ok(!prompts[1].includes('reported:'))
 })
 
-test('phase 7 prompt: a new file is said not to exist; an edit shows the file; both end with the reply rule', () => {
+test('eval prompt: a new file is said not to exist; an edit shows the file; both end with the reply rule', () => {
   const [write, edit] = [TASKS[0], TASKS[1]]
   const p1 = buildPrompt({ task: write, card: 'CARD\n' })
   assert.equal(
@@ -118,7 +118,7 @@ test('phase 7 prompt: a new file is said not to exist; an edit shows the file; b
   assert.ok(p2.includes(`The current content of \`${edit.file}\`:\n\n\`\`\`\`markdown\n# T\n\`\`\`\``))
 })
 
-test('phase 7 extractDocument: the outer markdown block, inner fences kept', () => {
+test('eval extractDocument: the outer markdown block, inner fences kept', () => {
   const inner = '# T\n\n```sh\nls\n```\n'
   assert.equal(extractDocument(`x\n\`\`\`\`markdown\n${inner}\`\`\`\`\ny`), inner)
   assert.equal(extractDocument('```md\n# T\n```'), '# T\n')
@@ -130,7 +130,7 @@ test('phase 7 extractDocument: the outer markdown block, inner fences kept', () 
   assert.equal(extractDocument('```markdown\n# T\n~~~\n'), null)
 })
 
-test('phase 7 match: exact values, whitespace runs as one space, sets, ANY and MAYBE, missing and extra keys', () => {
+test('eval match: exact values, whitespace runs as one space, sets, ANY and MAYBE, missing and extra keys', () => {
   assert.deepEqual(match({ a: 'x  y\nz' }, { a: 'x y z' }), [])
   assert.deepEqual(match({ a: 'x' }, { a: 'y' }), ['$.a: expected "y", found "x"'])
   assert.deepEqual(match({ a: ['b', 'a'] }, { a: setOf(['a', 'b']) }), [])
@@ -155,7 +155,7 @@ function record(model, task, kind, codes, matches = true) {
   return { model, task, kind, rounds, valid, mismatches: valid && !matches ? ['$.x: missing'] : [], success: valid && matches }
 }
 
-test('phase 7 summary: per model and kind, and per contested choice', () => {
+test('eval summary: per model and kind, and per contested choice', () => {
   const records = [
     record('m1', 'adr-write', 'adr', [[]]),
     record('m1', 'adr-add', 'adr', [['label-format', 'missing-token'], ['missing-token'], []]),
@@ -204,7 +204,7 @@ test('phase 7 summary: per model and kind, and per contested choice', () => {
   )
 })
 
-test('phase 7 runners: claude runs with no tools, settings or MCP, prompt on stdin; copilot with no tools or instructions', () => {
+test('eval runners: claude runs with no tools, settings or MCP, prompt on stdin; copilot with no tools or instructions', () => {
   assert.deepEqual(commandFor('claude', 'claude-haiku-5-5', 'P'), {
     command: 'claude',
     args: ['-p', '--model', 'claude-haiku-5-5', '--tools', '', '--system-prompt', 'You are a helpful assistant.',

@@ -152,7 +152,7 @@ a dependency.
 
 - [DESIGN.md](DESIGN.md): why it is built this way, and the approaches rejected on the way.
 - [RESEARCH.md](RESEARCH.md): prior art.
-- [IMPLEMENTATION.md](IMPLEMENTATION.md): the build plan and its records.
+- [SPEC.md](SPEC.md): the rules the code and the tests follow.
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md),
   [SECURITY.md](SECURITY.md).
 

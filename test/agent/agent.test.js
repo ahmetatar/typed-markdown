@@ -1,4 +1,4 @@
-// Agent side (IMPLEMENTATION.md 7.2, phase 6): agent/SKILL.md names only real tmd commands and its example works,
+// Agent side (SPEC.md 8, 9.2): agent/SKILL.md names only real tmd commands and its example works,
 // the plugin copy of the skill is the same file, the plugin and marketplace manifests point at each other and at this
 // package's version, and the hook command, fed recorded PostToolUse payloads for the example documents, checks only
 // matched files and reports errors as the hook contract wants (stderr, exit 2).

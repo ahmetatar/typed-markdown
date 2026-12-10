@@ -1,4 +1,4 @@
-// The generator of IMPLEMENTATION.md 7.3: random valid values for a schema, and a renderer that writes them as
+// The generator of SPEC.md 9.3: random valid values for a schema, and a renderer that writes them as
 // documents using every form the matrix accepts (BOM, CRLF, `*`/`+` bullets, `__` labels, closing `#`s, loose lists,
 // HTML comments, non-ASCII text, `,` + line break between tokens, fields out of order, `~~~` fences, `[X]`, lazy
 // continuation lines, extra blank lines, table alignment). The renderer is written apart from src/print.js, so a
@@ -520,7 +520,7 @@ export function render(schema, v, r, plain = false) {
   return { text, used: R.used }
 }
 
-/** Variants and combinators the corpus must reach (7.3); the meta-test compares against this list. */
+/** Variants and combinators the corpus must reach (SPEC.md 9.3); the meta-test compares against this list. */
 export const VARIANTS = [
   'bom', 'crlf', 'bullet*', 'bullet+', 'strong__', 'closing#', 'loose', 'comment', 'nonascii', 'lazy', 'wrap', 'reorder',
   'fence~', 'taskX', 'align', 'blanklines', 'none',
@@ -602,7 +602,7 @@ export function allPaths(schema, value) {
 
 /**
  * A copy of `value` with the node at `path` replaced by `x` (removed when undefined): the test's own reading of the
- * path rules of IMPLEMENTATION.md (phase 4 record), to compute what set() must produce.
+ * path rules of SPEC.md (section 6), to compute what set() must produce.
  * @param {any} schema
  * @param {any} value
  * @param {string} path

@@ -1,6 +1,6 @@
-// Writer API (IMPLEMENTATION.md section 4, phase 4 record): print, format, get, set, example, template, card. Shared
+// Writer API (SPEC.md sections 5 and 6): print, format, get, set, example, template, card. Shared
 // by test/unit (src/) and test/dist (the bundle). Every expected text is written by hand from the canonical-form
-// rules of the phase 4 record, not taken from the library's output.
+// rules of SPEC.md, not taken from the library's output.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -554,7 +554,7 @@ export function writeSuite(api, test) {
     assert.match(card(fenced), /^# Format\n/)
     const choice = doc({ title: text(), sections: sections({ F: fields({ State: oneOf(['open', 'done']) }) }) })
     assert.match(card(choice), /\n    - `\*\*State:\*\*` then one of `open`, `done`, in backticks\.\n/)
-    // A path says what it is relative to (phase 7: models gave a root path where the file's directory was meant).
+    // A path says what it is relative to (the evaluation: models gave a root path where the file's directory was meant).
     const located = doc({
       title: text(),
       sections: sections({

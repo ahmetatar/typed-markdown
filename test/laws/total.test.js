@@ -1,4 +1,4 @@
-// Totality fuzz (IMPLEMENTATION.md 7.2): decode, parse and read never throw, on random bytes, on random Markdown-heavy
+// Totality fuzz (SPEC.md 9.2): decode, parse and read never throw, on random bytes, on random Markdown-heavy
 // text and on mutated real documents and fixtures; every node position lies inside the text and agrees with our offset
 // map; read's errors are sorted, lie inside the text, carry a documented code, and so do their fixes.
 // Fixed seeds run every time, plus one fresh seed (TMD_SEED=<n> to replay it). Every failure names its seed.

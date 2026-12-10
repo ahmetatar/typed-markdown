@@ -1,6 +1,6 @@
-// Laws for read (IMPLEMENTATION.md 7.3): L4 coverage, L7 line-ending invariance, L8 determinism.
+// Laws for read (SPEC.md 9.3): L4 coverage, L7 line-ending invariance, L8 determinism.
 // L4 is checked as G2 states it: an inserted node is reported by an error overlapping it, or read into the value.
-// The corpus is every fixture and real document that reads with zero errors plus documents from the generator of 7.3
+// The corpus is every fixture and real document that reads with zero errors plus documents from the generator of SPEC.md 9.3
 // (gen.js); L7 and L8 also run on the fixtures with errors and on mutated documents. Fixed seeds run every time, plus
 // one fresh seed (TMD_SEED=<n> to replay it). Every failure names its seed.
 
@@ -184,7 +184,7 @@ law('L4 coverage: a block inserted into a structured region is reported', (r, wh
     const eol = d.text.includes('\r\n') ? '\r\n' : '\n'
     const block = r.pick(BLOCKS).replace(/\n/g, eol)
     // A block put before the title (after comments that lead the file) takes the title's place: the reader reports
-    // the title missing at the start of the file (phase 2 record, rule 5) or the original "#" heading as a second
+    // the title missing at the start of the file (SPEC.md section 3, Errors) or the original "#" heading as a second
     // one, so the error is real but does not cover the inserted block. Such spots are not counted.
     const title = kids.findIndex((k) => k.type === 'heading' && k.depth === 1)
     if (kids.indexOf(b) < title) continue

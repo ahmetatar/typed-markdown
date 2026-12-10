@@ -1,4 +1,4 @@
-// Traceability (IMPLEMENTATION.md 7.2): every matrix row M-xx has a deviant and a canonical fixture, every regression
+// Traceability (SPEC.md 9.2): every matrix row M-xx has a deviant and a canonical fixture, every regression
 // R-xx has a fixture, every document in examples/ has a real-document fixture, and every fixture names one of these
 // or, in test/fixtures/combinators/, the combinator whose rule it tests (C-<combinator>).
 
@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { COMBINATORS, ROOT, loadFixtures } from '../cases/fixtures.cases.js'
 
-const plan = readFileSync(join(ROOT, 'IMPLEMENTATION.md'), 'utf8')
+const plan = readFileSync(join(ROOT, 'SPEC.md'), 'utf8')
 const rows = [...plan.matchAll(/^\| (M-\d{2}) \|/gm)].map((m) => m[1])
 const regressionRow = plan.split('\n').find((l) => l.startsWith('| **Regressions** |')) ?? ''
 const regressions = [...new Set([...regressionRow.matchAll(/\bR-\d{2}\b/g)].map((m) => m[0]))]
@@ -20,7 +20,7 @@ const mdFiles = (dir) =>
     d.isDirectory() ? mdFiles(join(dir, d.name)) : d.name.endsWith('.md') ? [join(dir, d.name)] : [],
   )
 
-test('trace: the matrix and the regression list are found in IMPLEMENTATION.md', () => {
+test('trace: the matrix and the regression list are found in SPEC.md', () => {
   assert.ok(rows.length >= 34, `${rows.length} matrix rows`)
   assert.equal(new Set(rows).size, rows.length, 'matrix ids are unique')
   assert.deepEqual(regressions, ['R-01', 'R-02', 'R-03', 'R-04'])

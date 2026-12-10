@@ -1,6 +1,5 @@
 // Reader API and combinator checks that the fixtures do not reach, shared by test/unit (src/) and test/dist (the
-// bundle). Expected values are hand-written from IMPLEMENTATION.md (section 4 API, section 5 combinators, the phase 2
-// and phase 3 records) and docs/errors.md.
+// bundle). Expected values are hand-written from SPEC.md (sections 2 and 3) and docs/errors.md.
 
 import assert from 'node:assert/strict'
 

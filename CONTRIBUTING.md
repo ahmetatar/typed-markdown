@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for your interest. typed-markdown is early: the design is settled in [DESIGN.md](DESIGN.md) and the build plan
-in [IMPLEMENTATION.md](IMPLEMENTATION.md), which is worked through phase by phase. Read both before a larger change.
+Thanks for your interest. typed-markdown is early: the design is settled in [DESIGN.md](DESIGN.md) and the rules the
+code and tests follow are in [SPEC.md](SPEC.md). Read both before a larger change.
 
 By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -39,8 +39,7 @@ by hand; regenerate it (and `src/vendor/LICENSES.md`) when a parser dependency c
 
 ## Rules for tests
 
-Tests are the specification ([IMPLEMENTATION.md, section 7](IMPLEMENTATION.md#7-tests-and-definition-of-done)). In
-short:
+Tests are the specification ([SPEC.md, section 9](SPEC.md#9-tests)). In short:
 
 1. Expected values are written by hand from the rules, never pasted from the library's output.
 2. A failing test is a question: before changing a test, show that the test is wrong, and say why in the commit
@@ -56,7 +55,7 @@ short:
 ## Pull requests
 
 - Keep a pull request to one change. Update `CHANGELOG.md` under "Unreleased" for anything user-visible.
-- Record decisions taken during the work in IMPLEMENTATION.md.
+- A rule that changes is changed in SPEC.md, in the same pull request.
 - CI runs the tests, the type check and the mutation check; all must pass.
 - Write commit messages in the imperative ("Add table cell count check"), with the reason in the body when it is
   not obvious.

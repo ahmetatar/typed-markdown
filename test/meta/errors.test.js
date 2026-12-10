@@ -1,4 +1,4 @@
-// Error catalogue (IMPLEMENTATION.md 7.2): every code in docs/errors.md has an example and appears in a fixture,
+// Error catalogue (SPEC.md 9.2): every code in docs/errors.md has an example and appears in a fixture,
 // every code a fixture expects is documented, and every code raised in src/ is documented.
 
 import { test } from 'node:test'
@@ -33,7 +33,7 @@ test('errors: every code a fixture expects is documented', () => {
 // Codes are raised as ctx.error('<code>', …) or, in project.js, report('<code>', …); source.js names its issue code in
 // a type (code: '…').
 const readerExists = existsSync(join(ROOT, 'src', 'read.js'))
-test('errors: every code raised in src/ is documented', readerExists ? {} : { todo: 'reader arrives in phase 3' }, () => {
+test('errors: every code raised in src/ is documented', readerExists ? {} : { todo: 'no reader yet' }, () => {
   const files = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' }).filter(
     (f) => f.endsWith('.js') && !f.startsWith('vendor'),
   )

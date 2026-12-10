@@ -236,7 +236,7 @@ export function blockMd(ctx, start, end) {
 
 /**
  * A copy of a text part without its first `n` characters. Only used to drop the single space that separates a label,
- * keyword or token from what follows (rule 3 of the phase 2 record).
+ * keyword or token from what follows (SPEC.md section 3, region walk rule 1).
  * @param {Context} ctx
  * @param {import('mdast').Text} part
  * @param {number} n
@@ -248,8 +248,8 @@ export function dropLeading(ctx, part, n) {
 }
 
 /**
- * The content after a label, keyword or token, without the one space that separates them (rule 3 of the phase 2
- * record). `gap` is set when that space is missing or doubled: the range of the spaces actually there (empty when
+ * The content after a label, keyword or token, without the one space that separates them (SPEC.md section 3,
+ * region walk rule 1). `gap` is set when that space is missing or doubled: the range of the spaces actually there (empty when
  * none), which the caller reports as `spacing`. Content that is only spaces is empty.
  * @param {Context} ctx
  * @param {Part[]} rest  the parts after the label

@@ -1,4 +1,4 @@
-// How the evaluation calls a model (IMPLEMENTATION.md, phase 7 record): Claude models through the `claude` CLI, the
+// How the evaluation calls a model (test/eval/RESULTS.md, Setup): Claude models through the `claude` CLI, the
 // others through the GitHub Copilot CLI. Both run with no tools, no project instructions and no MCP servers, in an
 // empty directory, so the reply depends only on the prompt. Each call is a new conversation: the prompt carries the
 // task, the last version and the check's output (harness.js).
