@@ -1,19 +1,16 @@
 # typed-markdown
 
+[![npm](https://img.shields.io/npm/v/typed-markdown)](https://www.npmjs.com/package/typed-markdown)
+[![CI](https://github.com/ahmetatar/typed-markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmetatar/typed-markdown/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Node 20+](https://img.shields.io/badge/node-%3E%3D20-brightgreen)
+![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+
 Plain GitHub Markdown documents, read by code against a schema, with nothing silently dropped or misread.
 
-A document stays ordinary Markdown: it renders cleanly on GitHub and in PR diffs, and humans and LLMs write it as
-they would any other. A schema says which headings, fields and lists it holds. The reader returns typed values, and
-every part of a structured region that the schema does not explain is an error with a line, a column, a stable code
-and, where one can be computed, a fix. A misspelt `- **Owners:**`, a heading inside a code fence, an id written
-without backticks: each is reported, never skipped.
+## In ten seconds
 
-From the same schema the library also prints a format card for an LLM, an example document, an empty template and
-the canonical form, and edits one field in place without touching the rest of the file.
-
-Status: 0.x. The format and the API may still change. Node 20 or later, zero runtime dependencies.
-
-## A document
+A document, as a human or an LLM writes it, with one label misspelt:
 
 ```md
 # Cache
@@ -24,14 +21,62 @@ Why we cache order lookups.
 
 ## Details
 
-- **Owner:** `ana`
+- **Owners:** `ana`
 - **Tags:** `orders`, `perf`
 ```
 
-Anything code reads as a value (an id, a choice, a path, a command, a reference) is an inline code span; titles and
-prose are text. There is no frontmatter: the title is the `#` heading.
+The schema it should follow:
 
-## Command line
+```js
+doc({
+  title: text(),
+  sections: sections({
+    Summary: prose(),
+    Details: fields({ Owner: token(), Tags: tokens().optional() }),
+  }),
+})
+```
+
+What the checker says:
+
+```text
+$ npx tmd check
+docs/notes/cache.md:9:3 unknown-field unknown field "Owners". Did you mean "Owner"?
+1 error in 1 file
+```
+
+Fixed, the same file reads as typed values:
+`{ title: { md: 'Cache', plain: 'Cache' }, Summary: { md: 'Why we cache order lookups.' }, Details: { Owner: 'ana', Tags: ['orders', 'perf'] } }`.
+
+## Why
+
+Tools that keep structured data (owners, statuses, references, commands) in Markdown usually read it with a loose,
+hand-rolled reader, and such readers fail quietly:
+
+- `- Owners:` is read as the `Owner` field.
+- A misspelt `- Supercedes:` is dropped without a word.
+- A heading inside a code fence or an HTML comment is read as a real heading.
+- A `#` cuts a frontmatter value short.
+
+typed-markdown reads the document against a schema instead. Every part of a structured region that the schema does
+not explain is an error with a line, a column, a stable code and, where one can be computed, a fix. The document
+stays ordinary Markdown: no frontmatter, no custom tags, so it renders cleanly on GitHub and in PR diffs.
+
+Anything code reads as a value (an id, a choice, a path, a command, a reference) is an inline code span; titles and
+prose are text. The title is the `#` heading.
+
+How it compares:
+
+| | Checks | Reads typed values | Shows as plain Markdown on GitHub |
+|---|---|---|---|
+| Frontmatter + JSON Schema (`remark-lint-frontmatter-schema`) | the frontmatter only | no | yes |
+| Outline checkers (`mdschema`, `mdsmith`, `rumdl` MD043) | the heading outline | no | yes |
+| Markdoc | tags and their attributes | from tags | no: raw `{% %}` tags |
+| **typed-markdown** | every structured region, labels and values included | yes | yes |
+
+More prior art, with sources: [RESEARCH.md](RESEARCH.md).
+
+## Quick start
 
 ```sh
 npm install --save-dev typed-markdown
@@ -40,8 +85,7 @@ npx tmd check       # checks every matched file; exit 0 clean, 1 document errors
 ```
 
 `typed-markdown.config.mjs` (or `typed-markdown.config.js` in a package with `"type": "module"`) maps files to
-schemas. Its default export is the config, or a function that receives the
-combinators:
+schemas. Its default export is the config, or a function that receives the combinators:
 
 ```js
 export default ({ doc, sections, fields, token, tokens, text, prose }) => ({
@@ -60,13 +104,44 @@ export default ({ doc, sections, fields, token, tokens, text, prose }) => ({
 })
 ```
 
-With the document above saved as `docs/notes/cache.md` and `**Owner:**` misspelt as `**Owners:**`:
+## With LLM agents
 
-```text
-$ npx tmd check
-docs/notes/cache.md:9:3 unknown-field unknown field "Owners". Did you mean "Owner"?
-1 error in 1 file
+From the same schema, `tmd card note` prints a format card an LLM reads before it writes:
+
+```markdown
+# Format: note
+
+Write the document in plain GitHub Markdown with this structure. Only the parts marked "free Markdown" may hold anything else.
+
+## Structure
+
+- The first line is the title: `# ` then text.
+- Then these sections, in this order, with exactly these titles:
+  - `## Summary`: free Markdown.
+  - `## Details`: a bullet list of fields, one per line, in this order:
+    - `**Owner:**` then a value in backticks.
+    - `**Tags:**` then values in backticks, separated by ", " (optional).
 ```
+
+(The card goes on with the rules and an example document.) When the model still gets something wrong, the error
+says where and how to fix it, and the model fixes it by itself.
+
+### Claude Code plugin
+
+
+The plugin checks a matched file after every `Write`, `Edit` or `MultiEdit` and shows its errors to the model, and
+adds a skill that tells the model to read the format card before writing and to run `tmd check` after. Install it
+for the project, so the hook runs only where there is a config:
+
+```sh
+claude plugin marketplace add ahmetatar/typed-markdown
+claude plugin install typed-markdown@typed-markdown --scope project
+```
+
+The hook runs `npx --yes typed-markdown@0.2 hook`: the project's own install when it has one, otherwise the package
+from npm. `agent/SKILL.md` is the same skill for other agents.
+
+## Command line
 
 | Command | What it does |
 |---|---|
@@ -94,20 +169,6 @@ import adr from './schemas/adr.js' // copied from node_modules/typed-markdown/ex
 
 export default (c) => ({ kinds: { adr: { match: 'docs/adr/*.md', schema: adr(c) } } })
 ```
-
-## Claude Code plugin
-
-The plugin checks a matched file after every `Write`, `Edit` or `MultiEdit` and shows its errors to the model, and
-adds a skill that tells the model to read the format card before writing and to run `tmd check` after. Install it
-for the project, so the hook runs only where there is a config:
-
-```sh
-claude plugin marketplace add ahmetatar/typed-markdown
-claude plugin install typed-markdown@typed-markdown --scope project
-```
-
-The hook runs `npx --yes typed-markdown@0.2 hook`: the project's own install when it has one, otherwise the package
-from npm. `agent/SKILL.md` is the same skill for other agents.
 
 ## Library
 
