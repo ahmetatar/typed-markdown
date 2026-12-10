@@ -2,7 +2,7 @@
 // exactly once) with `replace` in `file`, run the named test, expect it to fail, restore the file.
 // Usage: node scripts/mutate.mjs [--only <id>]
 import { readFileSync, writeFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -36,22 +36,52 @@ function fail(msg) {
   process.exit(2)
 }
 
+// node --test runs each test file in a child process of its own. Killing only the runner on a timeout would leave
+// that child running the mutated code forever (an endless loop, reparented to launchd), so the test runs in its own
+// process group and the whole group is killed.
 /**
  * @param {string} test
  * @param {string} name
+ * @returns {Promise<{ failed: boolean, ran: number, timedOut: boolean }>}
  */
 function run(test, name) {
   const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', `--test-name-pattern=${pattern}`, test], {
+  const child = spawn(process.execPath, ['--test', '--test-reporter=spec', `--test-name-pattern=${pattern}`, test], {
     cwd: root,
-    encoding: 'utf8',
     env: { ...process.env, TMD_SEED: '1' },
-    timeout: 60_000, // a mutant that makes a loop endless counts as caught
-    killSignal: 'SIGKILL',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    detached: true,
   })
-  // A pattern that matches no test still runs the file as one test, so count the tests whose name holds `name`.
-  const ran = r.stdout.split('\n').filter((l) => /^\s*[✔✖]/.test(l) && l.includes(name)).length
-  return { failed: r.status !== 0, ran, timedOut: r.signal === 'SIGKILL' }
+  running = child
+  let stdout = ''
+  child.stdout.setEncoding('utf8').on('data', (chunk) => (stdout += chunk))
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true // a mutant that makes a loop endless counts as caught
+    killGroup(child)
+  }, 60_000)
+  return new Promise((resolve) => {
+    child.on('close', (status) => {
+      clearTimeout(timer)
+      killGroup(child) // the runner may exit before a test file child it started
+      running = undefined
+      // A pattern that matches no test still runs the file as one test, so count the tests whose name holds `name`.
+      const ran = stdout.split('\n').filter((l) => /^\s*[✔✖]/.test(l) && l.includes(name)).length
+      resolve({ failed: timedOut || status !== 0, ran, timedOut })
+    })
+  })
+}
+
+/** @type {import('node:child_process').ChildProcess | undefined} */
+let running
+
+/** @param {import('node:child_process').ChildProcess} child */
+function killGroup(child) {
+  try {
+    process.kill(-(/** @type {number} */ (child.pid)), 'SIGKILL')
+  } catch {
+    // the group is already gone
+  }
 }
 
 /** @type {{ file: string, original: string } | undefined} */
@@ -62,6 +92,7 @@ const restore = () => {
 }
 for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM', 'SIGHUP'])) {
   process.on(signal, () => {
+    if (running) killGroup(running)
     restore()
     process.exit(130)
   })
@@ -73,7 +104,7 @@ if (only && selected.length === 0) fail(`no mutant ${only}`)
 // Baseline: every named test passes on the unmutated code, and the name matches at least one test.
 for (const key of new Set(selected.filter((m) => !m.equivalent).map((m) => `${m.test}\0${m.name}`))) {
   const [test, name] = key.split('\0')
-  const r = run(test, name)
+  const r = await run(test, name)
   if (r.failed || r.ran === 0) fail(`baseline: ${test} "${name}" ${r.ran === 0 ? 'matches no test' : 'fails'}`)
 }
 
@@ -90,7 +121,7 @@ for (const m of selected) {
   applied = { file: m.file, original }
   try {
     writeFileSync(path, original.replace(m.find, () => m.replace))
-    const r = run(m.test, m.name)
+    const r = await run(m.test, m.name)
     if (r.failed) console.log(`killed      ${m.id}${r.timedOut ? ' (timeout)' : ''}`)
     else {
       survived++
