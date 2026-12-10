@@ -8,13 +8,13 @@ code reads deterministically against a schema: nothing in a structured part is s
 
 ## Motivation
 
-Tools that keep structured data (acceptance criteria, plans, dependencies) in Markdown usually read it with a loose,
+Tools that keep structured data (owners, statuses, references, commands) in Markdown usually read it with a loose,
 hand-rolled reader. Typical silent misreads of such a reader:
 
-- `- Tests:` read as the `Test` field.
+- `- Owners:` read as the `Owner` field.
 - `#` cutting a frontmatter value short.
 - Headings inside code fences or HTML comments read as real headings.
-- A misspelt `- Depends:` dropped without a word.
+- A misspelt `- Supercedes:` dropped without a word.
 
 ## Approaches already tried and rejected
 
@@ -23,7 +23,7 @@ Don't propose these again as they were:
 1. **`structured-docs`**: each doc as a pair of md + json files. Rejected as unclean.
 2. **`strict-docs`**: one Markdown file read strictly, checked with a parse → render → compare round trip per field
    line. The user didn't like the method.
-3. **`markdoc-specs`**: [Markdoc](https://markdoc.dev) tags (`{% ac id type title test run %}`) validated by a schema,
+3. **`markdoc-specs`**: [Markdoc](https://markdoc.dev) tags (`{% name attr=… %}`) validated by a schema,
    with Markdoc 0.7.0 vendored. The user didn't like the result, and the branch was deleted (2026-12-08). A known
    drawback: GitHub and PR diffs show the raw `{% %}` tags.
 
@@ -40,8 +40,8 @@ The same document should:
 
 **Core guarantee, full coverage:** inside a region the schema defines, every AST node either maps to a schema field or
 produces an error with its line number. There is no "unknown, skip it". Each of the four misreads above fails this
-rule: keys must match exactly (`Tests` → "unknown field, did you mean `Test`?"), a real AST puts fenced and commented
-headings in their own nodes, and no hand-rolled YAML reader is involved.
+rule: keys must match exactly (`Owners` → "unknown field, did you mean `Owner`?"), a real AST puts fenced and
+commented headings in their own nodes, and no hand-rolled YAML reader is involved.
 
 **Syntax is plain GFM** with the token rule from "Decided" below. See [samples/features/](samples/features/) for the
 format and [IMPLEMENTATION.md](IMPLEMENTATION.md) for the schema API.
@@ -53,9 +53,9 @@ format and [IMPLEMENTATION.md](IMPLEMENTATION.md) for the schema API.
   code;
 - an empty template;
 - a formatter that prints one canonical form;
-- an edit API (`set(doc, 'AC-01.tests', [...])`) that replaces only that node's lines, using AST positions, without
-  re-rendering the document;
-- checks across documents: a `depends` id exists, a `tests` path exists on disk.
+- an edit API (`set(source, schema, 'Details.Owner', 'bo')`) that replaces only that node's lines, using AST
+  positions, without re-rendering the document;
+- checks across documents: a referenced id exists, a referenced path exists on disk.
 
 **How it differs from `strict-docs`:** it doesn't render and compare; it checks coverage over the AST. Both are still
 "strict Markdown reading", so if the objection to `strict-docs` was the writing style itself, this may hit it too.
@@ -77,12 +77,12 @@ Settle this before building.
   AST node: a heading, a list item, a `**Key:**` strong node, an inline code span. A text node is compared whole
   (exact match), never split.
 - **Consequence, the token rule:** anything code reads as a value (an id, an enum value, a path, a command, a reference)
-  is an inline code span; prose and titles are text. So headings are `` ### `AC-01` Title ``, not `### AC-01: Title`,
+  is an inline code span; prose and titles are text. So headings are `` ## `ADR-007` Title ``, not `## ADR-007: Title`,
   and lists of tokens are code spans separated by `, `.
 - **No YAML frontmatter:** the title is the `#` heading. This removes the frontmatter misread class.
 - **Fix suggestions may use text matching, values may not:** the read path only accepts the canonical AST form. A
-  suggestion such as `AC-01: Title` → `` `AC-01` Title `` may come from text matching, but it only proposes an edit,
-  and the result is re-parsed before it counts.
+  suggestion such as `ADR-007: Title` → `` `ADR-007` Title `` may come from text matching, but it only proposes an
+  edit, and the result is re-parsed before it counts.
 - **Generic:** one npm package (`tmd` CLI + library, zero runtime dependencies, also
   built as a single vendorable `.mjs`). It ships the agent side too: a generic SKILL, a Claude Code plugin (skill +
   check hook), and generators for each schema's format card, template and few-shot example. A consumer project only
