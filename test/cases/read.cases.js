@@ -263,6 +263,12 @@ export function readSuite(api, test) {
     const s = doc({ title: text(), sections: sections({ D: fields({ A: tokens({ min: 2, max: 2 }), B: tokens({ min: 1, max: 3 }) }) }) })
     const r = read('# T\n\n## D\n\n- **A:** `a`\n- **B:** `a`, `b`, `c`, `d`\n', s)
     assert.deepEqual(r.errors.map((/** @type {any} */ e) => e.expected), ['exactly 2', '1 to 3'])
+    assert.deepEqual(r.errors.map((/** @type {any} */ e) => e.message), ['1 token; expected exactly 2', '4 tokens; expected 1 to 3'])
+  })
+
+  test('combinators: repeat count messages name entries', () => {
+    const s = doc({ title: text(), sections: sections({ E: repeat(section({ heading: heading(3, { id: token(), title: text() }) }), { min: 1 }) }) })
+    assert.deepEqual(read('# T\n\n## E\n', s).errors.map((/** @type {any} */ e) => e.message), ['0 entries; expected at least 1'])
   })
 
   test('M-03 a value holding a suspicious character is left out of the value', () => {

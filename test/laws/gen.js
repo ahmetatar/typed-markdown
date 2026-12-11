@@ -101,7 +101,7 @@ const MARKUP = [
   ['[link](https://example.com)', 'link'],
   ['**bold**', 'bold'],
 ]
-const TOKENS = ['x', 'id-1', 'a b', 'a`b', 'ünï', 'v1.2', 'x_y']
+const TOKENS = ['x', 'id-1', 'a b', 'a`b', 'ünï', 'v1.2', 'x_y', 'a|b']
 const COMMANDS = ['npm test', 'node --test', 'make all']
 const PATHS = ['src/a.js', 'tests/x.test.js', 'docs/ü.md']
 const REFS = ['AC-01', 'orders', 'T-02']
@@ -446,7 +446,9 @@ function regionR(R, s, v) {
       const cols = Object.keys(s.columns)
       const line = (/** @type {string[]} */ cells) => '| ' + cells.join(' | ') + ' |'
       const delim = cols.map(() => (maybe(R, 'align', 4) ? R.r.pick([':---', '---:', ':---:']) : '---'))
-      const rows = v.map((/** @type {any} */ row) => line(cols.map((c) => (row[c] === undefined ? '' : span(R, s.columns[c], row[c], '', false)))))
+      // A `|` in a cell is escaped, also inside a code span; generated text holds none, so every `|` is in a token.
+      const cell = (/** @type {string} */ c) => (c.includes('|') ? (R.used.add('pipe-cell'), c.replaceAll('|', '\\|')) : c)
+      const rows = v.map((/** @type {any} */ row) => line(cols.map((c) => (row[c] === undefined ? '' : cell(span(R, s.columns[c], row[c], '', false))))))
       out = [[line(cols), line(delim), ...rows].join('\n')]
       break
     }
@@ -523,7 +525,7 @@ export function render(schema, v, r, plain = false) {
 /** Variants and combinators the corpus must reach (SPEC.md 9.3); the meta-test compares against this list. */
 export const VARIANTS = [
   'bom', 'crlf', 'bullet*', 'bullet+', 'strong__', 'closing#', 'loose', 'comment', 'nonascii', 'lazy', 'wrap', 'reorder',
-  'fence~', 'taskX', 'align', 'blanklines', 'none',
+  'fence~', 'taskX', 'align', 'blanklines', 'none', 'pipe-cell',
 ]
 
 // ---------------------------------------------------------------------------------------------------------------

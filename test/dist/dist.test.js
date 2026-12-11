@@ -2,7 +2,7 @@
 // and passes the same suites as src/. `npm test` builds dist/ first.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -11,14 +11,16 @@ import { parseSuite } from '../cases/parse.cases.js'
 import { fixtureSuite } from '../cases/fixtures.cases.js'
 import { readSuite } from '../cases/read.cases.js'
 import { writeSuite } from '../cases/write.cases.js'
-import { cliSuite } from '../cases/cli.cases.js'
+import { PROJECTS, cliSuite, reduceProjectError } from '../cases/cli.cases.js'
 import { spawnSync } from 'node:child_process'
 
 const root = join(import.meta.dirname, '..', '..')
 const dir = mkdtempSync(join(tmpdir(), 'tmd-dist-'))
 copyFileSync(join(root, 'dist/typed-markdown.mjs'), join(dir, 'typed-markdown.mjs'))
 copyFileSync(join(root, 'dist/cli.mjs'), join(dir, 'cli.mjs'))
+copyFileSync(join(root, 'dist/project.mjs'), join(dir, 'project.mjs'))
 const api = await import(pathToFileURL(join(dir, 'typed-markdown.mjs')).href)
+const projectApi = await import(pathToFileURL(join(dir, 'project.mjs')).href)
 process.on('exit', () => rmSync(dir, { recursive: true }))
 
 test('dist: package.json has no runtime dependencies', () => {
@@ -42,6 +44,26 @@ test('dist: the CLI bundle imports only node: built-ins', () => {
   assert.doesNotMatch(code, /\brequire\s*\(/)
   assert.match(code, /^#!\/usr\/bin\/env node\n/)
 })
+
+test('dist: the project bundle imports only node: built-ins and exports the library and the project layer', () => {
+  const code = readFileSync(join(root, 'dist/project.mjs'), 'utf8').replace(/\/\*\*[\s\S]*?\*\//g, '')
+  const specifiers = [...code.matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1])
+  assert.ok(specifiers.length > 0)
+  for (const s of specifiers) assert.match(s, /^node:/, s)
+  assert.doesNotMatch(code, /\brequire\s*\(/)
+  const names = [...Object.keys(api), 'CONFIG_NAME', 'CONFIG_NAMES', 'ConfigError', 'Project', 'checkProject', 'findConfig',
+    'globToRegExp', 'listFiles', 'loadConfig', 'normalizeConfig', 'projectFiles'].sort()
+  assert.deepEqual(Object.keys(projectApi).sort(), names)
+})
+
+for (const name of readdirSync(PROJECTS).sort()) {
+  test(`dist project fixture ${name}: checkProject from the project bundle reports exactly the expected errors`, async () => {
+    const at = join(PROJECTS, name)
+    const { project: p } = await projectApi.loadConfig(join(at, projectApi.CONFIG_NAME))
+    const expected = JSON.parse(readFileSync(join(at, 'expected.json'), 'utf8'))
+    assert.deepEqual(projectApi.checkProject(p, at).map(reduceProjectError), expected.errors)
+  })
+}
 
 test('dist: the bundle ships the third-party licenses', () => {
   assert.equal(

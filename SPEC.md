@@ -176,7 +176,10 @@ Misreads the format exists to prevent; each must produce the error the rules req
 - Code fences use backticks, one more than the longest run inside, at least three; the info string is the language
   only; the code is verbatim.
 - `text()` Markdown is kept as written (no rewrapping); `prose()` regions and comments are kept byte for byte.
-- Tables are not column-aligned: `| a | b |`, delimiter `| --- |` with the alignment colons kept.
+- Tables are not column-aligned: `| a | b |`, delimiter `| --- |` with the alignment colons kept. A `|` in a token
+  in a cell is written `\|` (GFM reads it back as `|`, inside a code span too); a token that has a backslash right
+  before a `|` cannot be written in a cell, and `set` and `print` refuse it. `text()` in a cell is Markdown as written
+  there, so its `md` keeps the `\|` escapes and a value given to `set` or `print` must have them.
 
 ## 6. Writing
 
@@ -244,8 +247,9 @@ Misreads the format exists to prevent; each must produce the error the rules req
 ## 8. Package and agent side
 
 - One npm package, zero runtime dependencies, Node 20+. It runs `src/` (`exports`: `.` → `src/index.js`,
-  `./project` → `src/project.js`; `bin`: `src/bin.js`); `dist/typed-markdown.mjs` and `dist/cli.mjs` ship for
-  vendoring; `dist/types/` holds the declarations with mdast's types bundled in.
+  `./project` → `src/project.js`; `bin`: `src/bin.js`); `dist/typed-markdown.mjs`, `dist/project.mjs` (the
+  library and the project layer) and `dist/cli.mjs` ship for vendoring; `dist/types/` holds the declarations with
+  mdast's types bundled in.
 - `agent/SKILL.md` is the one source of the skill; `agent/claude-plugin/skills/typed-markdown/SKILL.md` is a
   byte-identical copy. `plugin.json`'s version is the package's. The hook runs `npx --yes typed-markdown@<minor> hook`
   after `Write|Edit|MultiEdit`, where `<minor>` is the package's minor version, so a release with a new minor is
@@ -284,7 +288,7 @@ The tests are the specification. Every change ends with a list of checks that ea
 | **Error catalogue** | `test/meta/errors.test.js` | Every error code raised in `src/` is documented in `docs/errors.md` with an example and appears in at least one fixture; every documented code is raised somewhere. |
 | **Traceability** | `test/meta/trace.test.js` | Every matrix row and regression in section 4 has its fixtures; every fixture names an existing row, regression, real document or combinator. |
 | **CLI** | `test/cli/`, `test/cases/cli.cases.js` | `tmd` in-process, as `src/bin.js` and as `dist/cli.mjs`: exact exit codes, exact `--json` output, human output with `file:line:column`. |
-| **Package** | `test/dist/` | The bundle in an empty directory with no `node_modules` runs the fixture and writer suites; the `npm pack` tarball holds exactly the listed files and works when installed. |
+| **Package** | `test/dist/` | The bundles in an empty directory with no `node_modules` run the fixture, writer and project-fixture suites; the `npm pack` tarball holds exactly the listed files and works when installed. |
 | **Agent side** | `test/agent/` | Every `tmd` command named in `SKILL.md` exists; the plugin's files and versions; the hook, fed recorded PostToolUse payloads, reports only matched files' errors. |
 | **Evaluation** | `test/eval/` | Offline: every evaluation task is solvable and not passed by the unchanged file. The model runs and their results: `test/eval/RESULTS.md`. |
 | **Mutation** | `test/mutants.json` + `scripts/mutate.mjs` (9.4) | The suites catch real bugs. |

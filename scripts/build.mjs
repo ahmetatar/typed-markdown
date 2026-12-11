@@ -1,4 +1,5 @@
-// Builds dist/typed-markdown.mjs (library + parser in one file, for vendoring; imports nothing), dist/cli.mjs (the tmd
+// Builds dist/typed-markdown.mjs (library + parser in one file, for vendoring; imports nothing), dist/project.mjs (the
+// library and the project layer in one file, for vendoring; imports only node: built-ins), dist/cli.mjs (the tmd
 // CLI with the library and the project layer; imports only node: built-ins), the declarations in dist/types/ for the
 // npm package (whose code is src/ itself), and copies the bundled licenses.
 import { build } from 'esbuild'
@@ -22,6 +23,18 @@ await build({
   banner: { js: '// typed-markdown. Bundled third-party licenses: LICENSES.md' },
   logLevel: 'warning',
 })
+const project = join(root, 'dist/project.mjs')
+await build({
+  stdin: { contents: "export * from './index.js'\nexport * from './project.js'\n", resolveDir: join(root, 'src'), loader: 'js' },
+  outfile: project,
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  target: 'node20',
+  legalComments: 'none',
+  banner: { js: '// typed-markdown with its project layer. Bundled third-party licenses: LICENSES.md' },
+  logLevel: 'warning',
+})
 const cli = join(root, 'dist/cli.mjs')
 await build({
   entryPoints: [join(root, 'src/bin.js')],
@@ -42,6 +55,7 @@ if (tsc.status !== 0) throw new Error('tsc: declarations failed')
 vendorTypes(join(root, 'dist/types'))
 if (!process.argv.includes('--quiet')) {
   console.log(`dist/typed-markdown.mjs: ${statSync(out).size} bytes`)
+  console.log(`dist/project.mjs: ${statSync(project).size} bytes`)
   console.log(`dist/cli.mjs: ${statSync(cli).size} bytes`)
 }
 

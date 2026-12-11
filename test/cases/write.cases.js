@@ -329,6 +329,22 @@ export function writeSuite(api, test) {
     assert.equal(set(GRID, gridS, 'Code', { lang: 'sh', code: '' }).text, GRID + '\n## Code\n\n```sh\n```\n')
   })
 
+  test('canonical form: a | in a token in a table cell is escaped (print, set, format)', () => {
+    const pipeS = doc({ title: text(), sections: sections({ Rules: table({ Files: token(), Pattern: token(), Also: tokens().optional(), Why: text() }) }) })
+    const PIPE = md(['# T', '', '## Rules', '', '| Files | Pattern | Also | Why |', '| --- | --- | --- | --- |', '| `*.css` | `a\\|b` | `c\\|d`, `e` | x \\| y |', ''])
+    const row = { Files: '*.css', Pattern: 'a|b', Also: ['c|d', 'e'], Why: { md: 'x \\| y', plain: 'x | y' } }
+    assert.deepEqual(read(PIPE, pipeS), { value: { title: { md: 'T', plain: 'T' }, Rules: [row] }, errors: [] })
+    assert.equal(print(pipeS, { title: 'T', Rules: [{ ...row, Why: 'x \\| y' }] }), PIPE)
+    assert.equal(format(PIPE, pipeS), PIPE)
+    assert.equal(set(PIPE, pipeS, 'Rules[0].Pattern', 'p|q|r').text, PIPE.replace('`a\\|b`', '`p\\|q\\|r`'))
+    // outside a table a | needs no escape
+    assert.equal(set(SPEC, specS, 'Acs[AC-02].Run', 'a|b').text, spec('- **Type:** `e2e`\n', '- **Type:** `e2e`\n- **Run:** `a|b`\n'))
+    // GFM cannot keep a backslash right before a | in a cell: refused, not written
+    assert.throws(() => set(PIPE, pipeS, 'Rules[0].Pattern', 'a\\|b'), DocumentError)
+    const pairS = doc({ title: text(), sections: sections({ P: table({ Pair: api.inline({ id: token(), note: text() }) }) }) })
+    assert.equal(print(pairS, { title: 'T', P: [{ Pair: { id: 'a|b', note: 'n' } }] }), md(['# T', '', '## P', '', '| Pair |', '| --- |', '| `a\\|b` n |', '']))
+  })
+
   test('API set: CRLF files get CRLF, a BOM stays', () => {
     const crlf = SPEC.replace(/\n/g, '\r\n')
     const r = set(crlf, specS, 'Acs[AC-02].Run', 'make')

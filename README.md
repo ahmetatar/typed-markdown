@@ -215,9 +215,10 @@ Every error code, with an example and its fix: [docs/errors.md](docs/errors.md).
 
 ## Vendoring
 
-`dist/typed-markdown.mjs` is the library and its Markdown parser in one file that imports nothing, and
-`dist/cli.mjs` is the CLI in one file that imports only Node built-ins. Copy either into a project that does not want
-a dependency.
+`dist/typed-markdown.mjs` is the library and its Markdown parser in one file that imports nothing,
+`dist/project.mjs` is the same with the project layer (`checkProject`, `loadConfig`, ...) in one file that imports
+only Node built-ins, and `dist/cli.mjs` is the CLI in one file that imports only Node built-ins. Copy one into a
+project that does not want a dependency.
 
 ## More
 

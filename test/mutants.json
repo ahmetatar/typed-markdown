@@ -2051,6 +2051,62 @@
       "replace": "",
       "test": "test/unit/write.test.js",
       "name": "API card: structure, rules and the example"
+    },
+    {
+      "id": "print-cell-escape-deleted",
+      "file": "src/print.js",
+      "find": "(cell ? v.replaceAll('|', '\\\\|') : v)",
+      "replace": "v",
+      "test": "test/unit/write.test.js",
+      "name": "a | in a token in a table cell is escaped"
+    },
+    {
+      "id": "print-cell-row-false",
+      "file": "src/print.js",
+      "find": "spanMd(sub, row[col], '', true)",
+      "replace": "spanMd(sub, row[col], '', false)",
+      "test": "test/unit/write.test.js",
+      "name": "a | in a token in a table cell is escaped"
+    },
+    {
+      "id": "print-cell-tokens-dropped",
+      "file": "src/print.js",
+      "find": "v.map((t) => tokenMd(t, cell))",
+      "replace": "v.map((t) => tokenMd(t))",
+      "test": "test/unit/write.test.js",
+      "name": "a | in a token in a table cell is escaped"
+    },
+    {
+      "id": "print-cell-inline-dropped",
+      "file": "src/print.js",
+      "find": "spanMd(s, v[k], ind, cell)",
+      "replace": "spanMd(s, v[k], ind)",
+      "test": "test/unit/write.test.js",
+      "name": "a | in a token in a table cell is escaped"
+    },
+    {
+      "id": "print-cell-token-dropped",
+      "file": "src/print.js",
+      "find": "      return tokenMd(v, cell)\n",
+      "replace": "      return tokenMd(v)\n",
+      "test": "test/unit/write.test.js",
+      "name": "a | in a token in a table cell is escaped"
+    },
+    {
+      "id": "values-count-plural-y",
+      "file": "src/schema/values.js",
+      "find": "noun.endsWith('y')",
+      "replace": "false",
+      "test": "test/unit/read.test.js",
+      "name": "repeat count messages name entries"
+    },
+    {
+      "id": "values-count-singular",
+      "file": "src/schema/values.js",
+      "find": "${n === 1 ? noun :",
+      "replace": "${false ? noun :",
+      "test": "test/unit/read.test.js",
+      "name": "count messages"
     }
   ]
 }

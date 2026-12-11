@@ -75,6 +75,7 @@ test('pack: the tarball holds exactly the package files', () => {
     'README.md',
     'dist/LICENSES.md',
     'dist/cli.mjs',
+    'dist/project.mjs',
     'dist/typed-markdown.mjs',
     ...types.map((t) => `dist/types/${t}.d.ts`),
     ...schema.map((t) => `dist/types/schema/${t}.d.ts`),

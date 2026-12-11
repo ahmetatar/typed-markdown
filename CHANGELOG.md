@@ -7,8 +7,16 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `dist/project.mjs`: the library and the project layer (`checkProject`, `loadConfig`, ...) in one file that imports
+  only Node built-ins, for vendoring a tool that checks documents across files.
 - `tmd --help`, and `tmd` with no command, show a banner and coloured help on a colour terminal. `NO_COLOR` turns it
   off and `FORCE_COLOR` forces it; piped output and every other command stay plain.
+
+### Fixed
+
+- `print`, `set` and `format` wrote a `|` in a token in a table cell unescaped, which split the cell; it is now
+  written `\|`.
+- Count messages said "entrys"; they say "entries".
 
 ## [0.2.0] - 2026-12-10
 

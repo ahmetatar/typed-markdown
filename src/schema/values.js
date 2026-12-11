@@ -234,7 +234,7 @@ function readTokens(ctx, span, path) {
  * @param {string} noun
  */
 export function countMessage(n, min, max, noun) {
-  return `${n} ${noun}${n === 1 ? '' : 's'}; expected ${countRange(min, max)}`
+  return `${n} ${n === 1 ? noun : noun.endsWith('y') ? noun.slice(0, -1) + 'ies' : noun + 's'}; expected ${countRange(min, max)}`
 }
 
 /** @param {number | undefined} min @param {number | undefined} max */

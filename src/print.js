@@ -58,16 +58,18 @@ export function pick(v, keys) {
 /**
  * A code span holding `v`: the shortest backtick fence that no run of backticks inside matches, with a space on each
  * side when the value starts or ends with a backtick or with spaces on both ends (CommonMark strips one of each).
+ * In a table cell every `|` is written `\|`, which GFM reads back as `|` inside a code span too.
  * @param {unknown} v
+ * @param {boolean} [cell]  the span is in a table cell
  */
-export function tokenMd(v) {
+export function tokenMd(v, cell = false) {
   if (typeof v !== 'string') throw new TypeError(`expected a token value (a string), got ${JSON.stringify(v)}`)
   const runs = new Set((v.match(/`+/g) ?? []).map((r) => r.length))
   let n = 1
   while (runs.has(n)) n++
   const fence = '`'.repeat(n)
   const pad = /^`|`$/.test(v) || (v.startsWith(' ') && v.endsWith(' ') && v.trim() !== '') ? ' ' : ''
-  return fence + pad + v + pad + fence
+  return fence + pad + (cell ? v.replaceAll('|', '\\|') : v) + pad + fence
 }
 
 /**
@@ -88,24 +90,25 @@ const indent = (s, ind) => (ind === '' ? s : s.replace(/\n/g, '\n' + ind))
  * @param {any} schema
  * @param {any} v
  * @param {string} ind
+ * @param {boolean} [cell]  the span is in a table cell: tokens escape `|` (text is Markdown as written there)
  * @returns {string}
  */
-export function spanMd(schema, v, ind) {
+export function spanMd(schema, v, ind, cell = false) {
   switch (schema.kind) {
     case 'tokens':
     case 'paths':
     case 'refs':
       if (!Array.isArray(v)) throw new TypeError(`expected a list of tokens, got ${JSON.stringify(v)}`)
-      return v.map(tokenMd).join(', ')
+      return v.map((t) => tokenMd(t, cell)).join(', ')
     case 'text':
       return indent(textMd(v), ind)
     case 'inline':
       return Object.entries(schema.parts)
         .filter(([k]) => v?.[k] !== undefined)
-        .map(([k, s]) => spanMd(s, v[k], ind))
+        .map(([k, s]) => spanMd(s, v[k], ind, cell))
         .join(' ')
     default:
-      return tokenMd(v)
+      return tokenMd(v, cell)
   }
 }
 
@@ -159,7 +162,7 @@ const rowLine = (cells) => '| ' + cells.join(' | ') + ' |'
  * @param {Record<string, any>} row
  */
 export function rowMd(schema, row) {
-  return rowLine(Object.entries(schema.columns).map(([col, sub]) => (row[col] === undefined ? '' : spanMd(sub, row[col], ''))))
+  return rowLine(Object.entries(schema.columns).map(([col, sub]) => (row[col] === undefined ? '' : spanMd(sub, row[col], '', true))))
 }
 
 /**
